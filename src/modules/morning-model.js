@@ -4,7 +4,7 @@
  *
  * Stored shape: { name, sections: [{ uid, module, values }] }.
  * `sections: null` means "not composed yet": the list is derived from the flat fields that the morning ticket
- * used before it became composable (weather, agenda, priorities, quote switches, puzzle…).
+ * used before it became composable (weather, agenda, priorities switches, puzzle…).
  */
 
 let counter = 0;
@@ -26,7 +26,6 @@ export function fromLegacy(old) {
     const level = old.puzzleLevel ?? 'medium';
     sections.push({ module: 'games', values: { game: old.puzzle, level, ...(PUZZLE_SIZES[level] ?? PUZZLE_SIZES.medium), daily: true } });
   }
-  if (on('quote')) sections.push({ module: 'quote', values: pick(old, ['customQuote']) });
   return sections.map((s) => ({ uid: newUid(), ...s }));
 }
 
@@ -35,7 +34,6 @@ export const defaultSections = () => [
   { uid: newUid(), module: 'weather', values: {} },
   { uid: newUid(), module: 'agenda', values: {} },
   { uid: newUid(), module: 'priorities', values: {} },
-  { uid: newUid(), module: 'quote', values: {} },
 ];
 
 const LEGACY_KEYS = ['weather', 'agenda', 'priorities', 'quote', 'puzzle'];

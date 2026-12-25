@@ -1,33 +1,9 @@
 /**
  * Rouleau — app shell.
  * Picks a module, renders its controls, rebuilds the ticket on every change,
- * and sends the result to the T02 (Bluetooth, ⌘P or PNG).
+ * and sends the result to the printer (Bluetooth, ⌘P or PNG).
  */
-import '@awesome.me/webawesome-pro/dist/styles/webawesome.css';
-import '@awesome.me/webawesome-pro/dist/styles/themes/brutalist.css';
-import '@awesome.me/webawesome-pro/dist/components/page/page.js';
-import '@awesome.me/webawesome-pro/dist/components/button/button.js';
-import '@awesome.me/webawesome-pro/dist/components/icon/icon.js';
-import '@awesome.me/webawesome-pro/dist/components/tag/tag.js';
-import '@awesome.me/webawesome-pro/dist/components/badge/badge.js';
-import '@awesome.me/webawesome-pro/dist/components/card/card.js';
-import '@awesome.me/webawesome-pro/dist/components/callout/callout.js';
-import '@awesome.me/webawesome-pro/dist/components/spinner/spinner.js';
-import '@awesome.me/webawesome-pro/dist/components/input/input.js';
-import '@awesome.me/webawesome-pro/dist/components/textarea/textarea.js';
-import '@awesome.me/webawesome-pro/dist/components/slider/slider.js';
-import '@awesome.me/webawesome-pro/dist/components/number-input/number-input.js';
-import '@awesome.me/webawesome-pro/dist/components/date-input/date-input.js';
-import '@awesome.me/webawesome-pro/dist/components/switch/switch.js';
-import '@awesome.me/webawesome-pro/dist/components/checkbox/checkbox.js';
-import '@awesome.me/webawesome-pro/dist/components/checkbox-group/checkbox-group.js';
-import '@awesome.me/webawesome-pro/dist/components/radio-group/radio-group.js';
-import '@awesome.me/webawesome-pro/dist/components/radio/radio.js';
-import '@awesome.me/webawesome-pro/dist/components/select/select.js';
-import '@awesome.me/webawesome-pro/dist/components/file-input/file-input.js';
-import '@awesome.me/webawesome-pro/dist/components/details/details.js';
-import '@awesome.me/webawesome-pro/dist/components/dialog/dialog.js';
-import '@awesome.me/webawesome-pro/dist/components/option/option.js';
+import './ui/kit/kit.js';
 import './fonts.js';
 import './styles.css';
 
@@ -35,7 +11,7 @@ import { MAX_PAGE_MM, PAPERS, PRINT_WIDTH, dotsToMm, estimatePrintSeconds, mmToD
 import { paginate } from './engine/paginate.js';
 import { renderTicket } from './engine/render.js';
 import { MODULES, PAGES, buildTicket, moduleById } from './modules/index.js';
-import { T02Bluetooth, isBluetoothAvailable } from './print/bluetooth.js';
+import { BlePrinter, isBluetoothAvailable } from './print/bluetooth.js';
 import { downloadPNG, systemPrint } from './print/system.js';
 import { renderAbout } from './ui/about.js';
 import { offerCoffee } from './ui/coffee-dialog.js';
@@ -61,11 +37,22 @@ const debounce = (fn, ms) => {
 
 const scheme = window.matchMedia('(prefers-color-scheme: dark)');
 const applyScheme = () => {
-  document.documentElement.classList.toggle('wa-dark', scheme.matches);
-  document.documentElement.classList.toggle('wa-light', !scheme.matches);
+  document.documentElement.classList.toggle('rc-dark', scheme.matches);
+  document.documentElement.classList.toggle('rc-light', !scheme.matches);
 };
 scheme.addEventListener('change', applyScheme);
 applyScheme();
+
+/* ---------- Menu drawer (narrow screens) ---------- */
+
+const setDrawer = (open) => {
+  document.body.classList.toggle('nav-open', open);
+  $('#btn-nav').setAttribute('aria-expanded', String(open));
+};
+$('#btn-nav').addEventListener('click', () => setDrawer(!document.body.classList.contains('nav-open')));
+$('#nav-backdrop').addEventListener('click', () => setDrawer(false));
+$('.app-nav').addEventListener('click', (e) => e.target.closest('a') && setDrawer(false));
+window.addEventListener('keydown', (e) => e.key === 'Escape' && setDrawer(false));
 
 /* ---------- State ---------- */
 
@@ -77,26 +64,25 @@ const state = {
   renderId: 0,
 };
 
-const printer = new T02Bluetooth();
+const printer = new BlePrinter();
 
 /* ---------- Navigation ---------- */
 
 function navItem(m) {
   const item = document.createElement(m.soon ? 'span' : 'a');
   item.className = 'nav-item';
-  const icon = document.createElement('wa-icon');
+  const icon = document.createElement('rc-icon');
   icon.setAttribute('name', m.icon);
   item.append(icon, m.label);
   if (m.soon) {
     item.setAttribute('aria-disabled', 'true');
-    const badge = document.createElement('wa-badge');
+    const badge = document.createElement('rc-badge');
     badge.setAttribute('variant', 'neutral');
     badge.setAttribute('appearance', 'outlined');
     badge.textContent = 'bientôt';
     item.append(badge);
   } else {
     item.href = `#${m.id}`;
-    item.dataset.drawer = 'close';
     if ((state.page ?? state.module?.id) === m.id) item.setAttribute('aria-current', 'page');
   }
   return item;
@@ -104,8 +90,6 @@ function navItem(m) {
 
 /** Collapsed sections of the menu, for modules flagged with a `group`. */
 const NAV_GROUPS = {
-  tasks: { label: 'Tickets de tâches', icon: 'list-check' },
-  moving: { label: 'Déménagement', icon: 'truck-moving' },
   bricks: { label: 'Briques du ticket du matin', icon: 'cubes' },
   dev: { label: 'Développeurs', icon: 'code' },
 };
@@ -113,7 +97,7 @@ const navOpen = new Set();
 
 function navGroup(id, modules) {
   if (modules.some((m) => m.id === state.module?.id)) navOpen.add(id);
-  const group = document.createElement('wa-details');
+  const group = document.createElement('rc-details');
   group.className = 'nav-group';
   group.setAttribute('appearance', 'plain');
   group.setAttribute('icon-placement', 'end');
@@ -121,15 +105,15 @@ function navGroup(id, modules) {
   const summary = document.createElement('span');
   summary.slot = 'summary';
   summary.className = 'nav-group-title';
-  const icon = document.createElement('wa-icon');
+  const icon = document.createElement('rc-icon');
   icon.setAttribute('name', NAV_GROUPS[id].icon);
   summary.append(icon, NAV_GROUPS[id].label);
   const list = document.createElement('div');
-  list.className = 'wa-stack wa-gap-3xs';
+  list.className = 'rc-stack rc-gap-3xs';
   list.append(...modules.map(navItem));
   group.append(summary, list);
-  group.addEventListener('wa-show', () => navOpen.add(id));
-  group.addEventListener('wa-hide', () => navOpen.delete(id));
+  group.addEventListener('rc-show', () => navOpen.add(id));
+  group.addEventListener('rc-hide', () => navOpen.delete(id));
   return group;
 }
 
@@ -139,8 +123,6 @@ function renderNav() {
   const sep = Object.assign(document.createElement('hr'), { className: 'nav-sep' });
   nav.replaceChildren(
     ...MODULES.filter((m) => !m.group).map(navItem),
-    navGroup('tasks', inGroup('tasks')),
-    navGroup('moving', inGroup('moving')),
     navGroup('bricks', inGroup('bricks')),
     sep,
     ...PAGES.map(navItem),
@@ -226,7 +208,7 @@ async function renderModuleControls() {
   }
   let schema = mod.controls ?? [];
   if (typeof schema === 'function') {
-    container.replaceChildren(Object.assign(document.createElement('wa-spinner'), {}));
+    container.replaceChildren(Object.assign(document.createElement('rc-spinner'), {}));
     try {
       schema = await schema(state.values);
     } catch (err) {
@@ -343,7 +325,7 @@ function updateMeta(bitmap) {
   if (pages > 1) tags.push(`⌘P : ${pages} pages`);
   $('#ticket-meta').replaceChildren(
     ...tags.map((t) => {
-      const tag = document.createElement('wa-tag');
+      const tag = document.createElement('rc-tag');
       tag.setAttribute('size', 's');
       tag.setAttribute('appearance', 'outlined');
       tag.setAttribute('variant', 'neutral');
@@ -372,12 +354,18 @@ const PRINT_CONTROLS = [
     max: 30,
     step: 5,
   },
+  {
+    type: 'switch',
+    key: 'showAll',
+    label: 'Montrer tous les appareils Bluetooth',
+    hint: "À activer si votre imprimante n'apparaît pas dans la liste.",
+  },
 ];
 
 function setStatus(message, variant = 'neutral') {
   const callout = $('#ble-callout');
   callout.setAttribute('variant', variant);
-  const icon = callout.querySelector('wa-icon');
+  const icon = callout.querySelector('rc-icon');
   icon.setAttribute(
     'name',
     { success: 'circle-check', danger: 'triangle-exclamation', warning: 'triangle-exclamation' }[variant] ?? 'circle-info',
@@ -421,24 +409,25 @@ $('#btn-ble').addEventListener('click', async (e) => {
   const btn = e.currentTarget;
   btn.loading = true;
   try {
-    if (!printer.connected) setStatus('Recherche de la T02…');
+    if (!printer.connected) setStatus("Recherche de l'imprimante…");
     await printer.print(state.bitmap, {
       density: (PAPERS[state.print.paper] ?? PAPERS.ticket).density,
       extraFeed: mmToDots(Number(state.print.feedMm) || 0),
+      showAll: state.print.showAll,
       onProgress: (r) => setStatus(`Envoi… ${Math.round(r * 100)} %`),
     });
-    const battery = printer.battery != null ? ` · batterie ${printer.battery} %` : '';
-    setStatus(`Imprimé${battery}`, 'success');
+    const battery = printer.battery != null ? ` · batterie ${printer.battery} %` : printer.lowBattery ? ' · batterie faible' : '';
+    setStatus(`Envoyé à ${printer.name}${battery}`, 'success');
     afterPrint();
   } catch (err) {
-    if (err?.name === 'NotFoundError') setStatus('Aucune T02 sélectionnée.', 'neutral');
+    if (err?.name === 'NotFoundError') setStatus("Aucune imprimante sélectionnée. Si la vôtre n'apparaît pas, activez « Montrer tous les appareils ».", 'neutral');
     else setStatus(err.message ?? String(err), 'danger');
   } finally {
     btn.loading = false;
   }
 });
 
-printer.addEventListener('disconnected', () => setStatus('T02 déconnectée.', 'neutral'));
+printer.addEventListener('disconnected', () => setStatus('Imprimante déconnectée.', 'neutral'));
 
 /* ---------- Zoom ---------- */
 
@@ -453,7 +442,7 @@ zoom.addEventListener('change', () => {
 /* ---------- Collapsible panels ---------- */
 
 const panels = store.get('panels', { closed: [] });
-for (const panel of document.querySelectorAll('wa-details.panel')) {
+for (const panel of document.querySelectorAll('rc-details.panel')) {
   panel.open = !panels.closed.includes(panel.dataset.panel);
   const remember = () => {
     const closed = new Set(panels.closed);
@@ -462,8 +451,8 @@ for (const panel of document.querySelectorAll('wa-details.panel')) {
     panels.closed = [...closed];
     store.set('panels', panels);
   };
-  panel.addEventListener('wa-after-show', (e) => e.target === panel && remember());
-  panel.addEventListener('wa-after-hide', (e) => e.target === panel && remember());
+  panel.addEventListener('rc-after-show', (e) => e.target === panel && remember());
+  panel.addEventListener('rc-after-hide', (e) => e.target === panel && remember());
 }
 
 /* ---------- Boot ---------- */

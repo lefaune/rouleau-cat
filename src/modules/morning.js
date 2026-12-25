@@ -1,6 +1,6 @@
 /**
  * Morning ticket: a greeting and the date, then the sections you choose. Each section is another module
- * (weather, agenda, priorities, quote, a puzzle, a workout…) with its own settings, in the order you drag
+ * (weather, agenda, priorities, a puzzle…) with its own settings, in the order you drag
  * them into. The composition is saved in this browser (see morning-model.js for its shape).
  */
 import { rule, space, text } from '../engine/blocks.js';
@@ -10,7 +10,7 @@ import { fontsReady } from './morning-draw.js';
 import { sectionsOf } from './morning-model.js';
 import { PARTS } from './registry.js';
 
-/** Modules that can be stacked in a vertical ticket: not the QR (asked), not sideways badges, not dev tools. */
+/** Modules that can be stacked in a vertical ticket: not the QR (asked), not dev tools. */
 const COMPOSABLE = PARTS.filter((m) => m.composable !== false && !m.soon && m.group !== 'dev');
 const defaultsOf = (id) => COMPOSABLE.find((m) => m.id === id)?.defaults ?? null;
 
@@ -21,7 +21,7 @@ export default {
   label: 'Ticket du matin',
   icon: 'mug-hot',
   composable: false,
-  description: 'Ton ticket du matin, à ta façon : choisis les modules (météo, agenda, priorités, citation, jeu…) et glisse-les dans l’ordre voulu.',
+  description: 'Ton ticket du matin, à ta façon : choisis les modules (météo, agenda, priorités, jeu…) et glisse-les dans l’ordre voulu.',
 
   // `sections: null` = not composed yet: derived from the flat fields of the former morning ticket.
   defaults: { name: '', sections: null },

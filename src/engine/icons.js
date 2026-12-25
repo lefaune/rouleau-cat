@@ -1,13 +1,12 @@
 /**
  * Font Awesome (free, solid) icons as stickers.
  *
- * The SVGs come from the same URL scheme `<wa-icon>` uses (`getIconLibrary('default').resolver`), so a
- * sticker is the very icon shown in the picker. Each icon is rasterised once, in black and in white
+ * The SVGs are the ones `<rc-icon>` shows (`ui/kit/icons.js`), so a sticker is the very icon of the picker. Each icon is rasterised once, in black and in white
  * (the white copy draws the halo that keeps a sticker readable on a photo).
  */
-import { getIconLibrary } from '@awesome.me/webawesome-pro/dist/components/icon/library.js';
+import { iconSvg } from '../ui/kit/icons.js';
 
-/** Curated picker, free solid icons only (checked against the CDN). */
+/** Curated picker, free solid icons only (bundled, see `ui/kit/icons.js`). */
 export const STICKERS = [
   'face-smile', 'face-laugh-beam', 'face-grin-stars', 'face-kiss-wink-heart', 'face-grin-tongue', 'face-surprise', 'face-sad-tear', 'face-angry',
   'heart', 'star', 'sun', 'moon', 'cloud', 'bolt', 'fire', 'snowflake',
@@ -32,9 +31,10 @@ const loadImage = (url) =>
   });
 
 async function rasterise(name) {
-  const lib = getIconLibrary('default');
-  const url = await lib.resolver(name, 'classic', 'solid', false);
-  const svg = (await (await fetch(url)).text()).replace(/<svg /, '<svg fill="#000" ');
+  const source = iconSvg(name);
+  if (!source) return null;
+  const [, , vw, vh] = source.match(/viewBox="([^"]+)"/)[1].split(' ');
+  const svg = source.replace(/<svg /, `<svg fill="#000" width="${vw}" height="${vh}" `);
   const blob = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   try {
     const img = await loadImage(blob);
@@ -60,7 +60,7 @@ async function rasterise(name) {
   }
 }
 
-/** Rasterised icon, or null when it cannot be fetched (offline…). Cached, failures included. */
+/** Rasterised icon, or null when it is not bundled. Cached, failures included. */
 export function loadIcon(name) {
   if (!cache.has(name)) cache.set(name, rasterise(name).catch(() => null));
   return cache.get(name);
