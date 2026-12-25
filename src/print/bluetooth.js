@@ -208,9 +208,9 @@ export class BlePrinter extends EventTarget {
   /**
    * Print a Bitmap.
    * @param {import('../engine/bitmap.js').Bitmap} bitmap
-   * @param {{ density?: number, extraFeed?: number, showAll?: boolean, onProgress?: (ratio: number) => void }} [o]
+   * @param {{ density?: number, darkness?: number, extraFeed?: number, showAll?: boolean, onProgress?: (ratio: number) => void }} [o]
    */
-  async print(bitmap, { density = 2, extraFeed = 0, showAll = false, onProgress } = {}) {
+  async print(bitmap, { density = 2, darkness, extraFeed = 0, showAll = false, onProgress } = {}) {
     if (!this.connected) await this.connect({ showAll });
     this.#printing = true;
     try {
@@ -221,7 +221,7 @@ export class BlePrinter extends EventTarget {
       }
       if (this.fault) throw new Error(this.fault);
 
-      const job = this.family.job(bitmap, { density, extraFeed, name: this.name });
+      const job = this.family.job(bitmap, { density, darkness, extraFeed, name: this.name });
       for (let off = 0; off < job.length; off += CHUNK) {
         await this.#waitWhilePaused();
         await this.#write(job.subarray(off, off + CHUNK));

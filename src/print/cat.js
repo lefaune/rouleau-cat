@@ -19,9 +19,11 @@
 import { PRINT_WIDTH } from '../engine/constants.js';
 
 const ROW_BYTES = PRINT_WIDTH / 8;
-/** Paper density (1..4, see PAPERS) → heating energy. To be tuned on paper. */
-const ENERGY = { 1: 0x2000, 2: 0x4000, 3: 0x5000, 4: 0x6000 };
-const PRINT_SPEED = 32;
+/** Darkness set by the user, 1..10. On a real MX06, energy 0x6000 (between 3 and 4) came out too light. */
+export const DEFAULT_DARKNESS = 8;
+const energyOf = (darkness) => Math.round((darkness / 10) * 0xffff);
+/** The two darkest levels also slow the paper down, so that each row heats for longer. */
+const speedOf = (darkness) => ({ 9: 36, 10: 40 })[darkness] ?? 32;
 const FEED_SPEED = 8;
 /** Rows between the head and the tear bar. */
 const TEAR_ROWS = 100;
@@ -58,18 +60,18 @@ function packRow(bitmap, y) {
 /**
  * Build a whole print job.
  * @param {import('../engine/bitmap.js').Bitmap} bitmap
- * @param {{ density?: 1|2|3|4, extraFeed?: number, name?: string }} [o] extraFeed in dots, name = Bluetooth name
+ * @param {{ darkness?: number, extraFeed?: number, name?: string }} [o] darkness 1..10, extraFeed in dots, name = Bluetooth name
  * @returns {Uint8Array}
  */
-export function buildCatJob(bitmap, { density = 2, extraFeed = 0, name = '' } = {}) {
+export function buildCatJob(bitmap, { darkness = DEFAULT_DARKNESS, extraFeed = 0, name = '' } = {}) {
   if (bitmap.width !== PRINT_WIDTH) throw new Error(`bitmap must be ${PRINT_WIDTH} px wide`);
-  const energy = ENERGY[Math.min(4, Math.max(1, density))];
+  const level = Math.min(10, Math.max(1, Math.round(darkness)));
   const parts = [
     frame(0xa3, [0]),
     needsPrefix(name) ? [0x12, ...frame(0xa3, [0])] : frame(0xa3, [0]),
     frame(0xa4, [50]),
-    frame(0xbd, [PRINT_SPEED]),
-    frame(0xaf, word(energy)),
+    frame(0xbd, [speedOf(level)]),
+    frame(0xaf, word(energyOf(level))),
     frame(0xbe, [1]),
     frame(0xa9, [0]),
     frame(0xa6, LATTICE_START),

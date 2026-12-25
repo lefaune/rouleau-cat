@@ -30,7 +30,7 @@ test('frames match bytes captured from real printers', () => {
 });
 
 test('MX06 job: LSB-first rows between the lattice frames, fed with blank rows', () => {
-  const frames = parse(buildCatJob(bitmap(2, [[0, 0], [383, 1]]), { density: 4, extraFeed: 40, name: 'MX06-1234' }));
+  const frames = parse(buildCatJob(bitmap(2, [[0, 0], [383, 1]]), { extraFeed: 40, name: 'MX06-1234' }));
   const start = frames.findIndex((f) => f.cmd === 0xa6);
   const end = frames.findLastIndex((f) => f.cmd === 0xa6);
   assert.equal(end - start, 3);
@@ -38,6 +38,17 @@ test('MX06 job: LSB-first rows between the lattice frames, fed with blank rows',
   assert.equal(frames[start + 2].payload[47], 0x80);
   assert.equal(frames.filter((f) => f.cmd === 0xa1).length, 0);
   assert.equal(frames.slice(end).filter((f) => f.cmd === 0xa2).length, 140);
+});
+
+test('darkness sets the heating energy, up to the maximum', () => {
+  const energy = (darkness) => {
+    const [lo, hi] = parse(buildCatJob(bitmap(1), { darkness })).find((f) => f.cmd === 0xaf).payload;
+    return lo | (hi << 8);
+  };
+  assert.ok(energy(undefined) > 0x6000);
+  assert.equal(energy(10), 0xffff);
+  assert.equal(energy(99), 0xffff);
+  assert.ok(energy(1) < energy(5));
 });
 
 test('other models use the feed command', () => {
