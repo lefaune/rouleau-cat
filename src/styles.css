@@ -82,6 +82,100 @@ main {
   }
 }
 
+/* ---------- Sign-in and accounts ---------- */
+
+.account {
+  display: grid;
+  gap: var(--rc-space-xl);
+  max-inline-size: 34rem;
+  margin-inline: auto;
+}
+
+.account[hidden] {
+  display: none;
+}
+
+.account h1,
+.account h2,
+.account p {
+  margin: 0;
+}
+
+.account form,
+.account section {
+  display: grid;
+  gap: var(--rc-space-m);
+}
+
+.account form,
+.account-row {
+  padding: var(--rc-space-m);
+  border: var(--rc-border-width-m) solid var(--rc-color-line);
+  background: var(--rc-color-surface-default);
+}
+
+.account label {
+  display: grid;
+  gap: var(--rc-space-2xs);
+  font-weight: var(--rc-font-weight-bold);
+}
+
+.account label.account-check {
+  display: flex;
+  align-items: center;
+  gap: var(--rc-space-xs);
+}
+
+.account input:not([type='checkbox']) {
+  inline-size: 100%;
+  padding: var(--rc-space-xs) var(--rc-space-s);
+  border: var(--rc-border-width-m) solid var(--rc-color-line);
+  background: var(--rc-color-field);
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+
+.account button {
+  padding: var(--rc-space-xs) var(--rc-space-m);
+  border: var(--rc-border-width-m) solid var(--rc-color-line);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--rc-font-weight-bold);
+  cursor: pointer;
+}
+
+.account button[type='submit'] {
+  background: var(--rc-color-brand-fill-loud);
+  color: var(--rc-color-brand-on-loud);
+}
+
+.account :is(input, button):focus-visible {
+  outline: 3px solid var(--rc-color-focus);
+  outline-offset: 2px;
+}
+
+.account-message:empty {
+  display: none;
+}
+
+.account-message[data-kind='error'] {
+  color: var(--rc-color-danger);
+}
+
+.account-row,
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rc-space-xs);
+}
+
+.account-row > :first-child {
+  flex: 1 1 10rem;
+}
+
 /* ---------- Home ---------- */
 
 .home {

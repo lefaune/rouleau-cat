@@ -14,6 +14,7 @@ import { BlePrinter, isBluetoothAvailable } from './print/bluetooth.js';
 import { DEFAULT_DARKNESS } from './print/cat.js';
 import { downloadPNG } from './print/system.js';
 import { applyLayers } from './engine/layers.js';
+import { showAccount, showSignIn } from './ui/account.js';
 import { renderControls } from './ui/controls.js';
 import { createEditor } from './ui/editor.js';
 import { mountHome } from './ui/home.js';
@@ -21,7 +22,13 @@ import { select as selectLayer } from './ui/studio.js';
 import { store } from './store.js';
 
 // Who is signed in, and their settings from the server: before anything reads a setting.
-await store.init();
+// Signed out, the sign-in page is all there is: it reloads the page once it succeeds.
+const access = await store.init();
+if (access !== 'ready') {
+  document.documentElement.classList.toggle('rc-dark', window.matchMedia('(prefers-color-scheme: dark)').matches);
+  showSignIn(document.querySelector('#account'), access);
+  await new Promise(() => {});
+}
 
 /* ---------- Small helpers ---------- */
 
@@ -65,10 +72,11 @@ const MORNING = MODULES.find((m) => m.id === 'morning');
 store.onChange(({ user, state: sync }) => {
   const chip = $('#user-chip');
   if (!user) {
-    chip.textContent = 'sans compte · ce navigateur';
+    chip.textContent = 'mode local · ce navigateur';
+    chip.removeAttribute('href');
     return;
   }
-  chip.textContent = `${user} · ${{ synced: 'enregistré', saving: 'enregistrement…', error: 'non enregistré' }[sync] ?? ''}`;
+  chip.textContent = `${user} · ${{ synced: 'enregistré', saving: 'enregistrement…', error: 'non enregistré', expired: 'session expirée, rechargez' }[sync] ?? ''}`;
   chip.dataset.sync = sync;
 });
 
@@ -77,6 +85,7 @@ let home = null;
 /** Home: the ticket of the day (the morning ticket as composed by this user) and the index of modules. */
 async function showHome() {
   state.module = null;
+  $('#account').hidden = true;
   $('.workspace').hidden = true;
   $('#print-actions').hidden = true;
   const main = $('#home');
@@ -114,8 +123,18 @@ function persist(mod, values) {
 }
 
 function selectModule(id) {
+  if (id === 'compte' && store.user) {
+    state.module = null;
+    state.renderId++;
+    $('#home').hidden = true;
+    $('.workspace').hidden = true;
+    $('#print-actions').hidden = true;
+    document.title = 'Compte · Miaouleau';
+    return showAccount($('#account'), store.user, () => store.signOut());
+  }
   const mod = MODULES.find((m) => m.id === id && !m.soon);
   if (!mod) return showHome();
+  $('#account').hidden = true;
   $('#home').hidden = true;
   $('.workspace').hidden = false;
   $('#print-actions').hidden = false;

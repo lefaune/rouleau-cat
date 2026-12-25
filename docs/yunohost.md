@@ -1,62 +1,77 @@
-# Installing Miaouleau on YunoHost (My Webapp)
+# Publier Miaouleau sur un sous-domaine YunoHost
 
-Miaouleau is a static site (the Vite build) plus four small PHP files in `api/`. [My Webapp](https://apps.yunohost.org/app/my_webapp) serves both, and YunoHost's SSO gives each person their own account and their own settings.
+Miaouleau est un site statique accompagné de quelques fichiers PHP (`api/`). Il gère ses propres comptes, sans base de données. L'application YunoHost [My Webapp](https://github.com/YunoHost-Apps/my_webapp_ynh) suffit pour l'héberger.
 
-What the PHP does:
+Dans ce guide, l'adresse est `miaou.exemple.fr` : remplacez-la par la vôtre.
 
-| File | Role |
+## 1. Créer le sous-domaine
+
+1. Chez votre fournisseur de nom de domaine, faites pointer `miaou` vers votre serveur (un enregistrement `A`, et `AAAA` si vous utilisez l'IPv6), sauf si un enregistrement `*` s'en charge déjà.
+2. Dans l'administration YunoHost, ouvrez **Domaines** et ajoutez `miaou.exemple.fr`.
+3. Dans la page de ce domaine, installez un certificat **Let's Encrypt**. Il est obligatoire : la connexion et le Bluetooth ne marchent qu'en `https`.
+
+## 2. Installer My Webapp
+
+Dans **Applications → Installer**, choisissez **My Webapp** (YunoHost 12.1.40 ou plus récent) :
+
+| Question | Réponse |
 |---|---|
-| `api/me.php` | Says who is signed in (the `Ynh-User` header that YunoHost's SSO sets). |
-| `api/settings.php` | Saves and returns that person's settings, one file per user. |
-| `api/orphee.php` | Fetches the album of the day from orph.ee (it sends no CORS headers). |
-| `api/gcal.php` | Relays a Google Calendar iCal feed (Google sends no CORS headers). |
+| Domaine | `miaou.exemple.fr` |
+| Chemin | `/` |
+| Accès SFTP | oui, avec un mot de passe solide |
+| Qui peut y accéder | **visiteurs** : c'est Miaouleau qui demande de se connecter |
+| Version de PHP | **8.4** (par défaut : aucune, et rien ne marcherait) |
+| Base de données | aucune |
 
-## 1. Install My Webapp
+## 3. Préparer le site sur votre PC
 
-In the YunoHost admin: *Applications → Install → My Webapp* (the package needs YunoHost 12.1.40 or newer). Three answers matter, because their defaults do not suit Miaouleau:
-
-- **PHP version**: pick 8.2 or newer. The default is *none*: without PHP there are no accounts, and the `.php` files would be served as plain text.
-- **Access**: choose the group of people who may use it, for example *all_users*. The default is *visitors*, which opens the site to everyone.
-- **SFTP**: keep it on and choose a password.
-
-The domain needs a valid HTTPS certificate: Web Bluetooth only works on a secure origin.
-
-## 2. Build the site (on your PC, PowerShell 7)
+Dans PowerShell 7 :
 
 ```powershell
 cd $HOME\rouleau-cat
-npm ci
+npm install
 npm run build
 ```
 
-The site is in `dist\`, with `dist\api\` inside it.
+Le site est dans le dossier `dist`.
 
-## 3. Upload it
+## 4. Envoyer les fichiers
 
-With FileZilla or WinSCP, over **SFTP**: host = the domain, user = the app id (`my_webapp`, or `my_webapp__2` for a second install), the password chosen above, port 22 unless you changed the SSH port.
+Avec FileZilla ou WinSCP, en **SFTP** :
 
-Send the **content** of `dist\` into the **`www`** folder, replacing the `index.html` that is already there.
+- hôte : `miaou.exemple.fr`
+- utilisateur : l'identifiant de l'application, `my_webapp` (ou `my_webapp__2` si c'est la deuxième)
+- mot de passe : celui de l'étape 2
+- port : 22, sauf si vous l'avez changé
 
-## 4. The settings folder
+Envoyez le **contenu** de `dist` dans le dossier **`www`**, en remplaçant le fichier `index.html` déjà présent.
 
-Nothing to do in principle: PHP runs as the app's user, which owns `www`, so `www/data` is created at the first save. Each file in it begins with a line of PHP that stops it from being read over the web. That protection needs PHP to be on.
+## 5. Créer votre compte administrateur
 
-To keep the data outside the public folder, copy `api/config.sample.php` to `api/config.php` and set `data_dir` to a folder the app's user can write to. Do not set `dev_user` on a real server.
+1. Ouvrez `https://miaou.exemple.fr`. La page demande un code d'installation.
+2. En SFTP, actualisez la liste, puis ouvrez `www/api/code-installation.php` : le code est sur la ligne `CODE`.
+3. Recopiez-le, puis choisissez votre identifiant et votre mot de passe.
 
-## 5. Check
+Seule une personne ayant accès aux fichiers du serveur peut lire ce code. Le fichier s'efface une fois le compte créé.
 
-1. Open the site while signed in to the YunoHost portal. The top right should say `your-login · enregistré`.
-2. Change a setting (for example *Intensité*), then open the site in another browser as the same person: the setting is there.
-3. Another account sees its own settings, not yours.
+## 6. Ajouter d'autres personnes
 
-If the top right says `sans compte · ce navigateur`, PHP is off or does not receive the user: check the PHP version and the access group. If it says `non enregistré`, the settings could not be read or saved: check that `www` belongs to the app's user.
+Cliquez sur votre nom en haut à droite, puis **Gérer les comptes**. Vous pouvez créer un compte, donner un nouveau mot de passe, désactiver ou supprimer. Il n'y a pas d'inscription libre. Chaque personne a ses propres réglages et peut changer son mot de passe.
 
-These steps follow the package's own files; they have not been run on a real server yet.
+## Mettre à jour
 
-## Updating
+Refaites les étapes 3 et 4. Les comptes et les réglages sont conservés.
 
-Run `npm run build` again and upload the content of `dist\` into `www` again. The `data` folder is not in `dist`, so settings are kept.
+## Données et sauvegarde
 
-## Printing
+Les comptes et les réglages sont dans `www/.data`, un dossier caché que le serveur web refuse de montrer. **Ne le supprimez pas.** Les mots de passe y sont hachés, mais les réglages, dont l'adresse privée d'un agenda, y sont en clair : gardez vos sauvegardes en lieu sûr.
 
-Web Bluetooth needs Chrome or Edge, on HTTPS. Close the printer's phone app first: the MX06 accepts one connection at a time.
+## En cas de problème
+
+- **« Serveur indisponible »** : PHP n'est pas activé, ou `www` n'appartient pas à l'utilisateur de l'application.
+- **Le portail YunoHost s'affiche** : l'accès n'est pas réglé sur « visiteurs ».
+- **« Trop d'essais »** : attendez 15 minutes.
+- **Mot de passe administrateur perdu** : en SFTP, téléchargez une copie de `www/.data/users.json.php`, puis supprimez ce fichier du serveur. La page redemande un code d'installation. Attention : tous les comptes sont à recréer, et les anciens réglages ne reviennent pas.
+- **L'imprimante n'apparaît pas** : utilisez Chrome ou Edge, et fermez l'application mobile de l'imprimante.
+
+Ce guide suit les fichiers du paquet My Webapp ; il n'a pas encore été essayé sur un vrai serveur.

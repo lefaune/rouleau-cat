@@ -1,38 +1,37 @@
 /**
  * Settings, one JSON object per key.
  *
- * Signed in (YunoHost's SSO, read through api/me.php): the keys live in localStorage under the user's name, as a
- * cache, and every change is also sent to api/settings.php, so the settings follow the person from one device to
- * the next. Signed out, or with no server (npm run dev): localStorage only, in this browser.
- * `get` and `set` stay synchronous; call `await store.init()` once before the first `get`.
+ * On the server: they belong to the signed-in account (api/settings.php). localStorage, under the login, is only
+ * a cache that keeps `get` and `set` synchronous; signing out clears it.
+ * `npm run dev` has no PHP: no account, settings stay in this browser.
+ * Call `await store.init()` once before the first `get`.
  */
-const API = (name) => new URL(`api/${name}`, document.baseURI).href;
-const HEADERS = { 'X-Miaouleau': '1', 'Content-Type': 'application/json' };
+import { api } from './services/api.js';
 
-let user = null;
-let prefix = 'miaouleau:';
-let loaded = false; // never push before the server's copy was read: a stale cache would overwrite it
-let state = 'local'; // 'local' | 'synced' | 'saving' | 'error'
+const LOCAL = !!import.meta.env?.DEV;
+
+let user = null; // { login, admin }
+let prefix = 'miaouleau:local:';
+let state = 'local'; // 'local' | 'synced' | 'saving' | 'error' | 'expired'
 const listeners = new Set();
 
+const notify = () => {
+  for (const fn of listeners) fn({ user: user?.login ?? null, state });
+};
 const setState = (next) => {
   state = next;
-  for (const fn of listeners) fn({ user, state });
+  notify();
 };
 
-const keyOf = (key) => `${prefix}${key}`;
+const cachedKeys = () => Object.keys(localStorage).filter((k) => k.startsWith(prefix));
 
-/** Every key of the current user's cache, without the prefix. */
-function localKeys() {
+function snapshot() {
   const out = {};
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (k?.startsWith(prefix)) {
-      try {
-        out[k.slice(prefix.length)] = JSON.parse(localStorage.getItem(k));
-      } catch {
-        /* skip a corrupt entry */
-      }
+  for (const k of cachedKeys()) {
+    try {
+      out[k.slice(prefix.length)] = JSON.parse(localStorage.getItem(k));
+    } catch {
+      /* skip a corrupt entry */
     }
   }
   return out;
@@ -40,63 +39,68 @@ function localKeys() {
 
 let timer = null;
 let pushing = Promise.resolve();
-function schedulePush() {
-  if (!user) return;
-  if (!loaded) return setState('error');
-  setState('saving');
-  clearTimeout(timer);
-  timer = setTimeout(() => {
-    pushing = pushing.then(async () => {
-      try {
-        const res = await fetch(API('settings.php'), { method: 'PUT', headers: HEADERS, credentials: 'same-origin', body: JSON.stringify({ settings: localKeys() }) });
-        setState(res.ok ? 'synced' : 'error');
-      } catch {
-        setState('error');
-      }
-    });
-  }, 800);
-}
 
-async function getJson(name, ms = 4000) {
-  const res = await fetch(API(name), { credentials: 'same-origin', signal: AbortSignal.timeout(ms) });
-  if (!res.ok) throw new Error(String(res.status));
-  return res.json();
+/** Send everything now. Pushes run one after the other, so the last change always wins. */
+function push(options) {
+  clearTimeout(timer);
+  timer = null;
+  pushing = pushing.then(async () => {
+    try {
+      await api('settings', { login: user.login, settings: snapshot() }, options);
+      if (!timer) setState('synced');
+    } catch (err) {
+      setState(err.status === 401 || err.status === 409 ? 'expired' : 'error');
+    }
+  });
+  return pushing;
 }
 
 export const store = {
-  /** Find out who is signed in and load their settings. Never throws: on any failure the app works locally. */
+  get user() {
+    return user;
+  },
+
+  /** @returns {Promise<'ready'|'signin'|'setup'|'down'>} */
   async init() {
+    if (LOCAL) return 'ready';
     try {
-      const me = await getJson('me.php');
-      if (!me?.user) return;
-      user = me.user;
-      prefix = `miaouleau:${user}:`;
-      const { settings } = await getJson('settings.php');
-      loaded = true;
-      const remote = settings && typeof settings === 'object' ? settings : {};
-      if (Object.keys(remote).length) {
-        for (const [k, v] of Object.entries(remote)) localStorage.setItem(keyOf(k), JSON.stringify(v));
-        setState('synced');
-      } else {
-        schedulePush(); // first sign-in: nothing on the server yet, so keep what this browser has
-        setState('synced');
-      }
-    } catch {
-      // No API (dev server, static hosting) or the server is down: local only, and the cache of this user if any.
-      if (user) setState('error');
+      const session = await api('session');
+      if (session.setup) return 'setup';
+      if (!session.user) return 'signin';
+      const { settings } = await api('settings');
+      user = session.user;
+      prefix = `miaouleau:${user.login}:`;
+      // The server's copy is the truth: drop whatever this browser had kept.
+      for (const k of cachedKeys()) localStorage.removeItem(k);
+      for (const [k, v] of Object.entries(settings)) localStorage.setItem(prefix + k, JSON.stringify(v));
+      state = 'synced';
+      window.addEventListener('pagehide', () => timer && push({ keepalive: true }));
+      return 'ready';
+    } catch (err) {
+      return err.status === 401 ? 'signin' : 'down';
     }
   },
 
-  /** { user, state }: who is signed in, and whether the last save reached the server. */
+  /** Save what is pending, close the session, and leave nothing of this account in the browser. */
+  async signOut() {
+    if (timer) await push();
+    await pushing;
+    await api('session', { action: 'logout' });
+    for (const k of cachedKeys()) localStorage.removeItem(k);
+    localStorage.removeItem('miaouleau:geo');
+    location.assign(location.pathname);
+  },
+
+  /** { user, state }: the login, and whether the last change reached the server. */
   onChange(fn) {
     listeners.add(fn);
-    fn({ user, state });
+    fn({ user: user?.login ?? null, state });
     return () => listeners.delete(fn);
   },
 
   get(key, fallback) {
     try {
-      const raw = localStorage.getItem(keyOf(key));
+      const raw = localStorage.getItem(prefix + key);
       return raw ? { ...fallback, ...JSON.parse(raw) } : { ...fallback };
     } catch {
       return { ...fallback };
@@ -105,10 +109,13 @@ export const store = {
 
   set(key, value) {
     try {
-      localStorage.setItem(keyOf(key), JSON.stringify(value));
+      localStorage.setItem(prefix + key, JSON.stringify(value));
     } catch {
       // Private mode or storage disabled: settings just won't persist.
     }
-    schedulePush();
+    if (!user) return;
+    setState('saving');
+    clearTimeout(timer);
+    timer = setTimeout(push, 800);
   },
 };

@@ -23,7 +23,7 @@ npm run build   # site in dist/, with the PHP of public/api/ inside
 
 ## Accounts and hosting
 
-It runs on a [YunoHost](https://yunohost.org) with the My Webapp app. Each YunoHost account has its own settings, kept on the server. See [docs/yunohost.md](docs/yunohost.md).
+It runs on any PHP 8.2+ host, for example [YunoHost](https://yunohost.org) with My Webapp. Miaouleau has its own accounts: an administrator creates them, and each one has its own settings, kept on the server. No database. See [docs/yunohost.md](docs/yunohost.md) (in French).
 
 ## Printing
 

@@ -5,9 +5,7 @@
 declare(strict_types=1);
 require __DIR__ . '/_lib.php';
 
-if (current_user() === null) {
-    send(['error' => ['code' => 'unauthorized', 'message' => 'Connectez-vous pour lire votre agenda.']], 401);
-}
+require_user();
 $path = (string) ($_GET['path'] ?? '');
 if (preg_match('#^/calendar/ical/[A-Za-z0-9%@._-]+/(public|private-[A-Za-z0-9]+)/basic\.ics$#', $path) !== 1) {
     send(['error' => ['code' => 'bad-request', 'message' => 'Adresse iCal invalide.']], 400);

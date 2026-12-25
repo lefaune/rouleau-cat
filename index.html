@@ -12,7 +12,7 @@
     <header class="app-header">
       <a class="brand-name" href="#" aria-label="Miaouleau, accueil">miaouleau</a>
       <div class="rc-cluster rc-gap-s">
-        <span id="user-chip" class="user-chip" role="status"></span>
+        <a id="user-chip" class="user-chip" href="#compte"></a>
         <div class="rc-cluster rc-gap-xs" id="print-actions" hidden>
           <rc-button id="btn-png" appearance="outlined" size="s">
             <rc-icon slot="start" name="download"></rc-icon>
@@ -27,6 +27,8 @@
     </header>
 
     <main id="home" class="home" aria-labelledby="home-title" hidden></main>
+
+    <main id="account" class="account" hidden></main>
 
     <main class="workspace" hidden>
       <section class="rc-stack rc-gap-l controls-col" aria-labelledby="module-title">

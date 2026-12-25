@@ -6,9 +6,7 @@ declare(strict_types=1);
 require __DIR__ . '/_lib.php';
 require __DIR__ . '/_orphee.php';
 
-if (current_user() === null) {
-    send(['error' => ['code' => 'unauthorized', 'message' => 'Connectez-vous pour tirer un album.']], 401);
-}
+require_user();
 $seed = (string) ($_GET['seed'] ?? '');
 if ($seed === '' || strlen($seed) > 64) {
     send(['error' => ['code' => 'bad-request', 'message' => 'Tirage invalide.']], 400);

@@ -1,9 +1,6 @@
 <?php
-// Copy to config.php to change a default. Every key is optional.
+// Optional. Copy to config.php to store accounts and settings somewhere else than the hidden ".data" folder
+// next to the site. The folder must be writable by the app's user.
 return [
-    // Where per-user settings are stored. Default: the "data" folder next to the site.
     // 'data_dir' => '/home/yunohost.app/miaouleau',
-
-    // Test without YunoHost's SSO: behave as if this user were signed in. Never set it on a real server.
-    // 'dev_user' => 'monsieur',
 ];
