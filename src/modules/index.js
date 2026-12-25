@@ -36,6 +36,7 @@ export const MODULES = [
   part('weather'),
   part('agenda'),
   part('budget'),
+  part('album'),
   part('priorities'),
   part('specimen'),
 ];
