@@ -42,4 +42,4 @@ See `AGENTS.md` for the rules of the engine and the design system.
 
 ## Licence
 
-MIT. `LICENSE` keeps the copyright of Thibault Milan.
+Miaouleau is a fork of [Rouleau](https://github.com/clawfire/rouleau), © 2026 Thibault Milan, under the MIT licence (`LICENSE`). The app says so at the bottom of every page, and the build puts that licence and those of the bundled fonts, icons and libraries in `assets/licences.txt`.

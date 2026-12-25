@@ -37,6 +37,9 @@ body {
 }
 
 .brand-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rc-space-xs);
   font-family: 'Archivo Black', var(--rc-font-family-heading);
   font-size: var(--rc-font-size-l);
   letter-spacing: -0.01em;
@@ -80,6 +83,19 @@ main {
   main {
     padding: var(--rc-space-m);
   }
+}
+
+/* The fork and its licence: the MIT licence asks for this notice in every copy, the built site included. */
+.app-footer {
+  max-inline-size: 70rem;
+  margin-inline: auto;
+  padding: var(--rc-space-l) var(--rc-space-xl) var(--rc-space-xl);
+  font-size: var(--rc-font-size-s);
+  color: var(--rc-color-text-quiet);
+}
+
+.app-footer a {
+  color: inherit;
 }
 
 /* ---------- Sign-in and accounts ---------- */

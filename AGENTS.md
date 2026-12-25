@@ -5,7 +5,7 @@
 - Personal app, named Miaouleau (the GitHub repo is still `lefaune/rouleau-cat`). Target printer: a cat printer, model MX06 (384 dots wide, 203 dpi, 1-bit, continuous roll).
 - Cat printer protocol: `src/print/cat.js`, tests in `tests/cat.test.js`. This driver is proven on the owner's real MX06: keep it.
 - UI language: French. Code, comments and repo docs: English.
-- `LICENSE` keeps Thibault Milan's copyright (the project started as a fork of clawfire/rouleau). Nothing else in the app credits the original.
+- `LICENSE` keeps Thibault Milan's copyright (the project is a fork of clawfire/rouleau). The footer of every page says so and links `assets/licences.txt`, which `vite.config.js` builds from `LICENSE` and the licences of every bundled dependency. Keep all three: a new dependency or font needs its licence there.
 - Hosting: YunoHost with My Webapp, open to visitors (`docs/yunohost.md`, in French for the owner). No Netlify, no database.
 - Accounts are Miaouleau's own (the owner refused YunoHost's SSO), created by an administrator only, no open sign-up. All of the security is in `public/api/` (`_lib.php`: files, sessions, attempts): every endpoint but `session.php` starts with `require_user()` or `require_admin()`, every write goes through `post_body()`. The first administrator needs a code written on the server. `tests/accounts.test.js` runs the real PHP. `npm run dev` has no PHP and no account.
 
