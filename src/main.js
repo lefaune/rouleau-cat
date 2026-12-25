@@ -12,6 +12,7 @@ import { paginate } from './engine/paginate.js';
 import { renderTicket } from './engine/render.js';
 import { MODULES, PAGES, buildTicket, moduleById } from './modules/index.js';
 import { BlePrinter, isBluetoothAvailable } from './print/bluetooth.js';
+import { DEFAULT_DARKNESS } from './print/cat.js';
 import { downloadPNG, systemPrint } from './print/system.js';
 import { renderAbout } from './ui/about.js';
 import { offerCoffee } from './ui/coffee-dialog.js';
@@ -59,7 +60,7 @@ window.addEventListener('keydown', (e) => e.key === 'Escape' && setDrawer(false)
 const state = {
   module: null,
   values: {},
-  print: store.get('print', { paper: 'ticket', feedMm: 0 }),
+  print: { paper: 'ticket', feedMm: 0, darkness: DEFAULT_DARKNESS, ...store.get('print', {}) },
   bitmap: null,
   renderId: 0,
 };
@@ -339,10 +340,18 @@ function updateMeta(bitmap) {
 
 const PRINT_CONTROLS = [
   {
+    type: 'slider',
+    key: 'darkness',
+    label: 'Intensité (imprimantes chat)',
+    hint: 'Plus haut : plus foncé. Baissez si les détails bavent ou si l’imprimante chauffe.',
+    min: 1,
+    max: 10,
+  },
+  {
     type: 'radio',
     key: 'paper',
-    label: 'Papier',
-    hint: "Règle la densité de chauffe (Bluetooth). Avec ⌘P, c'est l'option Densité du driver.",
+    label: 'Papier (Phomemo T02)',
+    hint: "Règle la densité de chauffe en Bluetooth. Avec ⌘P, c'est l'option Densité du driver.",
     options: Object.entries(PAPERS).map(([value, p]) => ({ value, label: p.label })),
   },
   {
@@ -412,6 +421,7 @@ $('#btn-ble').addEventListener('click', async (e) => {
     if (!printer.connected) setStatus("Recherche de l'imprimante…");
     await printer.print(state.bitmap, {
       density: (PAPERS[state.print.paper] ?? PAPERS.ticket).density,
+      darkness: Number(state.print.darkness) || DEFAULT_DARKNESS,
       extraFeed: mmToDots(Number(state.print.feedMm) || 0),
       showAll: state.print.showAll,
       onProgress: (r) => setStatus(`Envoi… ${Math.round(r * 100)} %`),

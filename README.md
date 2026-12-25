@@ -27,7 +27,7 @@ Three outputs, from the header bar:
 
 A BLE printer accepts one connection at a time: close the phone app (or the macOS bridge) first. If your printer is not in the browser's list, switch on *Montrer tous les appareils Bluetooth* in the print settings.
 
-Cat printers: MX05, MX06, MX08, MX09, MX10, MX11, MXTP, GB01, GB02, GB03, GT01, YT01, PD01 and SC03 speak the same protocol (`src/print/cat.js`). The code targets the **MX06**; heating and paper feed still have to be confirmed on paper.
+Cat printers: MX05, MX06, MX08, MX09, MX10, MX11, MXTP, GB01, GB02, GB03, GT01, YT01, PD01 and SC03 speak the same protocol (`src/print/cat.js`). The code targets the **MX06**; printing works on a real one; adjust *Intensité* if it comes out too light or too dark.
 
 ## Architecture
 
