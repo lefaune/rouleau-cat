@@ -5,7 +5,7 @@
  */
 export class WeatherError extends Error {}
 
-const GEO_KEY = 'rouleau:geo';
+const GEO_KEY = 'miaouleau:geo';
 
 /** Browser position, remembered between sessions so the prompt is not repeated. */
 export async function browserPosition() {

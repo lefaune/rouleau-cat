@@ -107,7 +107,7 @@ export class BlePrinter extends EventTarget {
         return this;
       } catch (err) {
         failure = err;
-        console.warn('[rouleau] connection attempt failed', err);
+        console.warn('[miaouleau] connection attempt failed', err);
         this.writeChar = null;
         this.device.gatt.disconnect();
         if (err.unsupported) break;
@@ -180,7 +180,7 @@ export class BlePrinter extends EventTarget {
       await inTime(notify.startNotifications(), 'notifications');
     } catch (err) {
       // Without notifications we still print, only blind to the printer's state.
-      console.warn('[rouleau] no notifications', err);
+      console.warn('[miaouleau] no notifications', err);
     }
     if (!gatt.connected) throw new Error("l'imprimante a coupé la connexion");
     this.writeChar = write;

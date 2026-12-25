@@ -308,7 +308,7 @@ export default {
     caption: '',
     showDate: true,
     frames: '4',
-    sideLeft: 'imprimé avec Rouleau',
+    sideLeft: 'imprimé avec Miaouleau',
     sideDate: true,
     sideRight: '',
   },
@@ -360,7 +360,7 @@ export default {
     if (v.layout === 'strip') {
       schema.push(
         { type: 'radio', key: 'frames', label: 'Vignettes', refresh: true, options: [{ value: '3', label: '3' }, { value: '4', label: '4' }] },
-        { type: 'text', key: 'sideLeft', label: 'Message à gauche', placeholder: 'imprimé avec Rouleau' },
+        { type: 'text', key: 'sideLeft', label: 'Message à gauche', placeholder: 'imprimé avec Miaouleau' },
         { type: 'switch', key: 'sideDate', label: 'Date à droite', refresh: true },
       );
       if (!v.sideDate) schema.push({ type: 'text', key: 'sideRight', label: 'Message à droite' });

@@ -3,10 +3,9 @@
  * or any other .ics URL). Recurring events, exceptions and time zones are
  * expanded with ical.js.
  *
- * In dev, calendar.google.com goes through `/gcal` (netlify.toml rewrite under
- * `netlify dev`, vite.config.js proxy under plain Vite) because Google sends no CORS
- * headers; deployed on Netlify the same rewrite applies (VITE_USE_PROXY). In a static build the
- * feed is fetched directly, which only works for hosts that allow the origin.
+ * Google sends no CORS headers: in dev, calendar.google.com goes through `/gcal` (vite.config.js proxy);
+ * in production, through api/gcal.php on the server. Other hosts are fetched directly, which only works
+ * for those that allow the origin.
  */
 import ICAL from 'ical.js';
 
@@ -22,7 +21,10 @@ function resolveUrl(raw) {
   } catch {
     throw new CalendarError('Adresse iCal invalide.');
   }
-  if ((import.meta.env.DEV || import.meta.env.VITE_USE_PROXY) && url.hostname === 'calendar.google.com') return `/gcal${url.pathname}${url.search}`;
+  if (url.hostname === 'calendar.google.com') {
+    if (import.meta.env.DEV) return `/gcal${url.pathname}${url.search}`;
+    return new URL(`api/gcal.php?path=${encodeURIComponent(url.pathname)}`, document.baseURI).href;
+  }
   return url.href;
 }
 
@@ -38,7 +40,7 @@ async function fetchFeed(raw) {
     try {
       res = await fetch(url);
     } catch {
-      throw new CalendarError('Agenda injoignable (réseau ou CORS). Lance Rouleau avec `npm run dev` pour passer par le proxy.');
+      throw new CalendarError('Agenda injoignable (réseau ou CORS). Connectez-vous, ou lancez `npm run dev` pour passer par le proxy.');
     }
     if (!res.ok) throw new CalendarError(`L'agenda a répondu ${res.status}. Vérifie l'adresse secrète.`);
     return res.text();

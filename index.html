@@ -3,69 +3,40 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Rouleau</title>
-    <meta name="description" content="Générateur de tickets pour imprimante thermique Bluetooth (cat printer, Phomemo T02)" />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='7' y='2' width='18' height='26' rx='2' fill='%23111'/><path d='M7 26l3 3 3-3 3 3 3-3 3 3 3-3' stroke='%23111' stroke-width='2' fill='none'/><rect x='10' y='7' width='12' height='2' fill='%23fff'/><rect x='10' y='12' width='9' height='2' fill='%23fff'/><rect x='10' y='17' width='12' height='2' fill='%23fff'/></svg>" />
+    <title>Miaouleau</title>
+    <meta name="description" content="Tickets du jour pour ma petite imprimante thermique Bluetooth" />
+    <link rel="icon" type="image/svg+xml" href="/src/assets/icon.svg" />
     <script type="module" src="/src/main.js"></script>
   </head>
   <body>
-      <header class="app-header rc-split rc-gap-s">
-        <div class="rc-cluster rc-gap-xs rc-align-items-center">
-          <rc-icon name="receipt" class="brand-icon"></rc-icon>
-          <strong class="brand-name">Rouleau</strong>
-          <rc-tag size="s" appearance="outlined" variant="neutral">384 points · 48 mm</rc-tag>
-        </div>
-        <div class="rc-cluster rc-gap-xs" id="print-actions">
+    <header class="app-header">
+      <a class="brand-name" href="#" aria-label="Miaouleau, accueil"><img src="/src/assets/icon.svg" alt="" width="36" height="36" />miaouleau</a>
+      <div class="rc-cluster rc-gap-s">
+        <a id="user-chip" class="user-chip" href="#compte"></a>
+        <div class="rc-cluster rc-gap-xs" id="print-actions" hidden>
           <rc-button id="btn-png" appearance="outlined" size="s">
             <rc-icon slot="start" name="download"></rc-icon>
             PNG
-          </rc-button>
-          <rc-button id="btn-system" appearance="outlined" size="s">
-            <rc-icon slot="start" name="print"></rc-icon>
-            ⌘P
           </rc-button>
           <rc-button id="btn-ble" variant="brand" size="s">
             <rc-icon slot="start" name="bluetooth-b" family="brands"></rc-icon>
             Imprimer
           </rc-button>
         </div>
-      </header>
-
-      <nav class="mobile-bar rc-cluster rc-gap-xs">
-        <rc-button id="btn-nav" appearance="plain" size="s" aria-label="Modules">
-          <rc-icon name="bars"></rc-icon>
-        </rc-button>
-        <span class="rc-caption-m" id="current-module-mobile"></span>
-      </nav>
-
-      <div class="app-body">
-      <div id="nav-backdrop" class="nav-backdrop"></div>
-      <aside class="app-nav">
-      <div class="rc-caption-m nav-title">Modules</div>
-      <nav id="module-nav" aria-label="Modules" class="rc-stack rc-gap-3xs"></nav>
-      <div class="credit">
-        <span>Fait par <a href="https://thibaultmilan.com" target="_blank" rel="noopener noreferrer">Thibault Milan</a></span>
-        <a class="credit-repo" href="https://github.com/clawfire/rouleau" target="_blank" rel="noopener noreferrer">
-          <rc-icon name="github" family="brands"></rc-icon>
-          Code source
-        </a>
-        <a class="credit-repo" href="https://buymeacoffee.com/thibault" target="_blank" rel="noopener noreferrer">
-          <rc-icon name="mug-hot"></rc-icon>
-          Offrir un café
-        </a>
       </div>
+    </header>
 
-      </aside>
+    <main id="home" class="home" aria-labelledby="home-title" hidden></main>
 
-      <main id="page-main" class="page-main" aria-labelledby="about-title" hidden></main>
+    <main id="account" class="account" hidden></main>
 
-      <main class="workspace">
-        <section class="rc-stack rc-gap-l controls-col" aria-labelledby="module-title">
-          <div class="rc-stack rc-gap-2xs">
-            <h1 id="module-title" class="rc-heading-l"></h1>
-            <p id="module-description" class="rc-body-s rc-color-text-quiet"></p>
-          </div>
-
+    <main class="workspace" hidden>
+      <section class="rc-stack rc-gap-l controls-col" aria-labelledby="module-title">
+        <div class="rc-stack rc-gap-2xs">
+          <a class="back-link" href="#">← Tous les modules</a>
+          <h1 id="module-title" class="rc-heading-l"></h1>
+          <p id="module-description" class="rc-body-s rc-color-text-quiet"></p>
+        </div>
           <rc-details id="module-source-card" class="panel" appearance="outlined" open hidden data-panel="source">
             <span slot="summary" class="rc-cluster rc-gap-xs">
               <rc-icon id="module-source-icon" name="image"></rc-icon>
@@ -90,6 +61,7 @@
             <div id="module-controls" class="rc-stack rc-gap-l"></div>
           </rc-details>
 
+        
           <rc-details class="panel" appearance="outlined" open data-panel="print">
             <span slot="summary" class="rc-cluster rc-gap-xs">
               <rc-icon name="print"></rc-icon>
@@ -98,35 +70,37 @@
             <div id="print-controls" class="rc-stack rc-gap-l"></div>
             <rc-callout id="ble-callout" variant="neutral" size="s" class="ble-callout">
               <rc-icon slot="icon" name="circle-info"></rc-icon>
-              <span id="ble-status">
-                Bluetooth direct depuis Chrome ou Edge. Fermez d’abord l’application mobile de l’imprimante : elle n’accepte qu’une connexion à la fois.
-              </span>
+              <span id="ble-status"></span>
             </rc-callout>
           </rc-details>
-        </section>
+      </section>
 
-        <section class="rc-stack rc-gap-m preview-col" aria-label="Aperçu du ticket">
-          <div class="rc-split rc-gap-s">
-            <rc-radio-group id="zoom" value="fit" orientation="horizontal" size="s" label="Zoom" class="zoom">
-              <rc-radio value="fit" appearance="button">Ajusté</rc-radio>
-              <rc-radio value="1" appearance="button">1×</rc-radio>
-              <rc-radio value="mm" appearance="button">Taille réelle</rc-radio>
-            </rc-radio-group>
-            <div class="rc-cluster rc-gap-xs" id="ticket-meta"></div>
-          </div>
-          <div class="paper-wrap">
-            <div class="paper-shadow">
-              <div class="paper" id="paper" data-zoom="fit">
-                <div class="ticket-stage">
-                  <canvas id="ticket" aria-label="Aperçu du ticket" role="img"></canvas>
-                  <div id="ticket-overlay" class="ticket-overlay" hidden></div>
-                </div>
+      <section class="rc-stack rc-gap-m preview-col" aria-label="Aperçu du ticket">
+        <div class="rc-split rc-gap-s">
+          <rc-radio-group id="zoom" value="fit" orientation="horizontal" size="s" label="Zoom" class="zoom">
+            <rc-radio value="fit" appearance="button">Ajusté</rc-radio>
+            <rc-radio value="1" appearance="button">1×</rc-radio>
+            <rc-radio value="mm" appearance="button">Taille réelle</rc-radio>
+          </rc-radio-group>
+          <div class="rc-cluster rc-gap-xs" id="ticket-meta"></div>
+        </div>
+        <div class="paper-wrap">
+          <div class="paper-shadow">
+            <div class="paper" id="paper" data-zoom="fit">
+              <div class="ticket-stage">
+                <canvas id="ticket" aria-label="Aperçu du ticket" role="img"></canvas>
+                <div id="ticket-overlay" class="ticket-overlay" hidden></div>
               </div>
             </div>
-            <rc-spinner id="rendering" class="rendering" hidden></rc-spinner>
           </div>
-        </section>
-      </main>
-    </div>
+          <rc-spinner id="rendering" class="rendering" hidden></rc-spinner>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      Miaouleau est un fork de <a href="https://github.com/clawfire/rouleau" target="_blank" rel="noopener noreferrer">Rouleau</a>, de Thibault Milan.
+      © 2026 Thibault Milan, <a href="./assets/licences.txt" target="_blank">licence MIT et autres licences</a>.
+    </footer>
   </body>
 </html>

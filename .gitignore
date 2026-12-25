@@ -16,3 +16,8 @@ skills-lock.json
 
 # /brag video output
 brag-output*/
+
+# Accounts and settings written by public/api when testing locally
+public/.data/
+public/api/code-installation.php
+public/api/config.php

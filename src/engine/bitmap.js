@@ -2,7 +2,7 @@ import { PRINT_WIDTH } from './constants.js';
 
 /**
  * A 1-bit image: one byte per pixel, 1 = burn (black), 0 = paper.
- * Everything Rouleau prints ends up as a Bitmap 384 px wide.
+ * Everything Miaouleau prints ends up as a Bitmap 384 px wide.
  */
 export class Bitmap {
   /**

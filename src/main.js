@@ -1,26 +1,34 @@
 /**
- * Rouleau — app shell.
- * Picks a module, renders its controls, rebuilds the ticket on every change,
- * and sends the result to the printer (Bluetooth, ⌘P or PNG).
+ * Miaouleau — app shell.
+ * The home page shows the ticket of the day; a module page renders its controls, rebuilds the ticket on every
+ * change, and sends the result to the printer (Bluetooth or PNG).
  */
 import './ui/kit/kit.js';
 import './fonts.js';
 import './styles.css';
 
-import { MAX_PAGE_MM, PAPERS, PRINT_WIDTH, dotsToMm, estimatePrintSeconds, mmToDots } from './engine/constants.js';
-import { paginate } from './engine/paginate.js';
+import { PAPERS, PRINT_WIDTH, dotsToMm, estimatePrintSeconds, mmToDots } from './engine/constants.js';
 import { renderTicket } from './engine/render.js';
-import { MODULES, PAGES, buildTicket, moduleById } from './modules/index.js';
+import { MODULES, buildTicket } from './modules/index.js';
 import { BlePrinter, isBluetoothAvailable } from './print/bluetooth.js';
 import { DEFAULT_DARKNESS } from './print/cat.js';
-import { downloadPNG, systemPrint } from './print/system.js';
-import { renderAbout } from './ui/about.js';
-import { offerCoffee } from './ui/coffee-dialog.js';
+import { downloadPNG } from './print/system.js';
 import { applyLayers } from './engine/layers.js';
+import { showAccount, showSignIn } from './ui/account.js';
 import { renderControls } from './ui/controls.js';
 import { createEditor } from './ui/editor.js';
+import { mountHome } from './ui/home.js';
 import { select as selectLayer } from './ui/studio.js';
 import { store } from './store.js';
+
+// Who is signed in, and their settings from the server: before anything reads a setting.
+// Signed out, the sign-in page is all there is: it reloads the page once it succeeds.
+const access = await store.init();
+if (access !== 'ready') {
+  document.documentElement.classList.toggle('rc-dark', window.matchMedia('(prefers-color-scheme: dark)').matches);
+  showSignIn(document.querySelector('#account'), access);
+  await new Promise(() => {});
+}
 
 /* ---------- Small helpers ---------- */
 
@@ -44,17 +52,6 @@ const applyScheme = () => {
 scheme.addEventListener('change', applyScheme);
 applyScheme();
 
-/* ---------- Menu drawer (narrow screens) ---------- */
-
-const setDrawer = (open) => {
-  document.body.classList.toggle('nav-open', open);
-  $('#btn-nav').setAttribute('aria-expanded', String(open));
-};
-$('#btn-nav').addEventListener('click', () => setDrawer(!document.body.classList.contains('nav-open')));
-$('#nav-backdrop').addEventListener('click', () => setDrawer(false));
-$('.app-nav').addEventListener('click', (e) => e.target.closest('a') && setDrawer(false));
-window.addEventListener('keydown', (e) => e.key === 'Escape' && setDrawer(false));
-
 /* ---------- State ---------- */
 
 const state = {
@@ -67,80 +64,51 @@ const state = {
 
 const printer = new BlePrinter();
 
-/* ---------- Navigation ---------- */
+/* ---------- Pages ---------- */
 
-function navItem(m) {
-  const item = document.createElement(m.soon ? 'span' : 'a');
-  item.className = 'nav-item';
-  const icon = document.createElement('rc-icon');
-  icon.setAttribute('name', m.icon);
-  item.append(icon, m.label);
-  if (m.soon) {
-    item.setAttribute('aria-disabled', 'true');
-    const badge = document.createElement('rc-badge');
-    badge.setAttribute('variant', 'neutral');
-    badge.setAttribute('appearance', 'outlined');
-    badge.textContent = 'bientôt';
-    item.append(badge);
-  } else {
-    item.href = `#${m.id}`;
-    if ((state.page ?? state.module?.id) === m.id) item.setAttribute('aria-current', 'page');
+const MORNING = MODULES.find((m) => m.id === 'morning');
+
+/** The signed-in user and whether their last change reached the server. */
+store.onChange(({ user, state: sync }) => {
+  const chip = $('#user-chip');
+  if (!user) {
+    chip.textContent = 'mode local · ce navigateur';
+    chip.removeAttribute('href');
+    return;
   }
-  return item;
-}
+  chip.textContent = `${user} · ${{ synced: 'enregistré', saving: 'enregistrement…', error: 'non enregistré', expired: 'session expirée, rechargez' }[sync] ?? ''}`;
+  chip.dataset.sync = sync;
+});
 
-/** Collapsed sections of the menu, for modules flagged with a `group`. */
-const NAV_GROUPS = {
-  bricks: { label: 'Briques du ticket du matin', icon: 'cubes' },
-  dev: { label: 'Développeurs', icon: 'code' },
-};
-const navOpen = new Set();
+let home = null;
 
-function navGroup(id, modules) {
-  if (modules.some((m) => m.id === state.module?.id)) navOpen.add(id);
-  const group = document.createElement('rc-details');
-  group.className = 'nav-group';
-  group.setAttribute('appearance', 'plain');
-  group.setAttribute('icon-placement', 'end');
-  group.toggleAttribute('open', navOpen.has(id));
-  const summary = document.createElement('span');
-  summary.slot = 'summary';
-  summary.className = 'nav-group-title';
-  const icon = document.createElement('rc-icon');
-  icon.setAttribute('name', NAV_GROUPS[id].icon);
-  summary.append(icon, NAV_GROUPS[id].label);
-  const list = document.createElement('div');
-  list.className = 'rc-stack rc-gap-3xs';
-  list.append(...modules.map(navItem));
-  group.append(summary, list);
-  group.addEventListener('rc-show', () => navOpen.add(id));
-  group.addEventListener('rc-hide', () => navOpen.delete(id));
-  return group;
-}
-
-function renderNav() {
-  const nav = $('#module-nav');
-  const inGroup = (id) => MODULES.filter((m) => m.group === id);
-  const sep = Object.assign(document.createElement('hr'), { className: 'nav-sep' });
-  nav.replaceChildren(
-    ...MODULES.filter((m) => !m.group).map(navItem),
-    navGroup('bricks', inGroup('bricks')),
-    sep,
-    ...PAGES.map(navItem),
-    navGroup('dev', inGroup('dev')),
-  );
-}
-
-/** Show a page of the menu that is not a module: no controls, no preview, no print buttons. */
-function showPage(page) {
-  state.page = page.id;
-  $('#page-main').hidden = false;
+/** Home: the ticket of the day (the morning ticket as composed by this user) and the index of modules. */
+async function showHome() {
+  state.module = null;
+  $('#account').hidden = true;
   $('.workspace').hidden = true;
   $('#print-actions').hidden = true;
-  renderAbout($('#page-main'));
-  $('#current-module-mobile').textContent = page.label;
-  document.title = `${page.label} · Rouleau`;
-  renderNav();
+  const main = $('#home');
+  main.hidden = false;
+  document.title = 'Miaouleau';
+  if (!home) {
+    home = mountHome(main, { modules: MODULES });
+    home.printButton.addEventListener('click', () => sendToPrinter(state.homeBitmap, home.printButton));
+    home.status.textContent = $('#ble-status').textContent;
+    if (!isBluetoothAvailable()) home.printButton.disabled = true;
+  }
+  const id = ++state.renderId;
+  try {
+    const values = store.get(`module:${MORNING.id}`, MORNING.defaults);
+    const bitmap = await renderTicket(await buildTicket(MORNING, values));
+    if (id !== state.renderId) return;
+    state.homeBitmap = bitmap;
+    bitmap.toCanvas(home.canvas);
+    home.meta.textContent = `${bitmap.height} px · ${Math.round(dotsToMm(bitmap.height))} mm · ~${Math.max(1, Math.round(estimatePrintSeconds(bitmap.height)))} s`;
+  } catch (err) {
+    console.error(err);
+    home.status.textContent = `Rendu impossible : ${err.message}`;
+  }
 }
 
 /** Values a module flags `transient` (a photo…) live for the session only: never written to localStorage. */
@@ -155,21 +123,28 @@ function persist(mod, values) {
 }
 
 function selectModule(id) {
-  const page = PAGES.find((p) => p.id === id);
-  if (page) return showPage(page);
-  state.page = null;
-  $('#page-main').hidden = true;
+  if (id === 'compte' && store.user) {
+    state.module = null;
+    state.renderId++;
+    $('#home').hidden = true;
+    $('.workspace').hidden = true;
+    $('#print-actions').hidden = true;
+    document.title = 'Compte · Miaouleau';
+    return showAccount($('#account'), store.user, () => store.signOut());
+  }
+  const mod = MODULES.find((m) => m.id === id && !m.soon);
+  if (!mod) return showHome();
+  $('#account').hidden = true;
+  $('#home').hidden = true;
   $('.workspace').hidden = false;
   $('#print-actions').hidden = false;
-  const mod = moduleById(id);
+  state.renderId++; // a home render still running must not draw over this page
   state.module = mod;
   state.values = { ...store.get(`module:${mod.id}`, mod.defaults), ...sessionStash[mod.id] };
   selectLayer(null);
   $('#module-title').textContent = mod.label;
   $('#module-description').textContent = mod.description ?? '';
-  $('#current-module-mobile').textContent = mod.label;
-  document.title = `${mod.label} · Rouleau`;
-  renderNav();
+  document.title = `${mod.label} · Miaouleau`;
   renderModuleControls();
   scheduleRender();
 }
@@ -235,6 +210,7 @@ async function renderModuleControls() {
 /* ---------- Rendering ---------- */
 
 async function render() {
+  if (!state.module) return; // back on the home page
   const id = ++state.renderId;
   const spinner = $('#rendering');
   spinner.hidden = false;
@@ -322,8 +298,6 @@ function updateMeta(bitmap) {
     mm >= 100 ? `${(mm / 10).toFixed(1)} cm` : `${Math.round(mm)} mm`,
     `~${Math.max(1, Math.round(estimatePrintSeconds(bitmap.height)))} s`,
   ];
-  const pages = mm > MAX_PAGE_MM ? paginate(bitmap, mmToDots(MAX_PAGE_MM)).length : 1;
-  if (pages > 1) tags.push(`⌘P : ${pages} pages`);
   $('#ticket-meta').replaceChildren(
     ...tags.map((t) => {
       const tag = document.createElement('rc-tag');
@@ -342,17 +316,10 @@ const PRINT_CONTROLS = [
   {
     type: 'slider',
     key: 'darkness',
-    label: 'Intensité (imprimantes chat)',
+    label: 'Intensité',
     hint: 'Plus haut : plus foncé. Baissez si les détails bavent ou si l’imprimante chauffe.',
     min: 1,
     max: 10,
-  },
-  {
-    type: 'radio',
-    key: 'paper',
-    label: 'Papier (Phomemo T02)',
-    hint: "Règle la densité de chauffe en Bluetooth. Avec ⌘P, c'est l'option Densité du driver.",
-    options: Object.entries(PAPERS).map(([value, p]) => ({ value, label: p.label })),
   },
   {
     type: 'slider',
@@ -380,6 +347,7 @@ function setStatus(message, variant = 'neutral') {
     { success: 'circle-check', danger: 'triangle-exclamation', warning: 'triangle-exclamation' }[variant] ?? 'circle-info',
   );
   $('#ble-status').textContent = message;
+  if (home) home.status.textContent = message;
 }
 
 /* ---------- Actions ---------- */
@@ -392,13 +360,12 @@ function afterPrint() {
     renderModuleControls();
     liveRender();
   }
-  offerCoffee();
 }
 
 const fileName = () => {
   const d = new Date();
   const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
-  return `rouleau-${state.module.id}-${stamp}.png`;
+  return `miaouleau-${state.module.id}-${stamp}.png`;
 };
 
 $('#btn-png').addEventListener('click', async () => {
@@ -407,19 +374,13 @@ $('#btn-png').addEventListener('click', async () => {
   afterPrint();
 });
 
-$('#btn-system').addEventListener('click', async () => {
-  if (!state.bitmap) return;
-  await systemPrint(state.bitmap);
-  afterPrint();
-});
-
-$('#btn-ble').addEventListener('click', async (e) => {
-  if (!state.bitmap) return;
-  const btn = e.currentTarget;
+/** Send a bitmap to the printer over Bluetooth; `btn` shows the busy state. */
+async function sendToPrinter(bitmap, btn) {
+  if (!bitmap) return;
   btn.loading = true;
   try {
     if (!printer.connected) setStatus("Recherche de l'imprimante…");
-    await printer.print(state.bitmap, {
+    await printer.print(bitmap, {
       density: (PAPERS[state.print.paper] ?? PAPERS.ticket).density,
       darkness: Number(state.print.darkness) || DEFAULT_DARKNESS,
       extraFeed: mmToDots(Number(state.print.feedMm) || 0),
@@ -428,14 +389,16 @@ $('#btn-ble').addEventListener('click', async (e) => {
     });
     const battery = printer.battery != null ? ` · batterie ${printer.battery} %` : printer.lowBattery ? ' · batterie faible' : '';
     setStatus(`Envoyé à ${printer.name}${battery}`, 'success');
-    afterPrint();
+    if (state.module) afterPrint();
   } catch (err) {
     if (err?.name === 'NotFoundError') setStatus("Aucune imprimante sélectionnée. Si la vôtre n'apparaît pas, activez « Montrer tous les appareils ».", 'neutral');
     else setStatus(err.message ?? String(err), 'danger');
   } finally {
     btn.loading = false;
   }
-});
+}
+
+$('#btn-ble').addEventListener('click', (e) => sendToPrinter(state.bitmap, e.currentTarget));
 
 printer.addEventListener('disconnected', () => setStatus('Imprimante déconnectée.', 'neutral'));
 
@@ -471,7 +434,9 @@ renderControls($('#print-controls'), PRINT_CONTROLS, state.print, (values) => st
 
 if (!isBluetoothAvailable()) {
   $('#btn-ble').disabled = true;
-  setStatus("Ce navigateur n'a pas Web Bluetooth (Chrome ou Edge requis). ⌘P et PNG restent dispo.", 'warning');
+  setStatus("Ce navigateur n'a pas Web Bluetooth (Chrome ou Edge requis). Le PNG reste disponible.", 'warning');
+} else {
+  setStatus('Bluetooth direct depuis Chrome ou Edge. Fermez d’abord l’application mobile de l’imprimante : elle n’accepte qu’une connexion à la fois.');
 }
 
 window.addEventListener('hashchange', () => selectModule(location.hash.slice(1)));

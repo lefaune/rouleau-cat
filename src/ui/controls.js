@@ -231,7 +231,7 @@ export function renderControls(container, schema, values, onChange, onRefresh) {
         break;
       }
       default:
-        console.warn('[rouleau] unknown control type', c);
+        console.warn('[miaouleau] unknown control type', c);
         continue;
     }
     (group?.body ?? container).append(node);

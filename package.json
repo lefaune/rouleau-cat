@@ -1,10 +1,9 @@
 {
-  "name": "rouleau",
+  "name": "miaouleau",
   "version": "0.1.0",
-  "description": "Ticket generator for Bluetooth thermal printers (cat printers, Phomemo T02)",
+  "description": "Tickets du jour pour une imprimante thermique Bluetooth (cat printer MX06)",
   "scripts": {
-    "dev": "netlify dev",
-    "dev:vite": "vite",
+    "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test tests/*.test.js"

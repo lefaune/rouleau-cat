@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- A cat's head cut like a ticket: torn chin, and a leaf on the forehead. -->
+  <path d="M8 8 23 19H41L56 8V54l-6 5-6-5-6 5-6-5-6 5-6-5-6 5-6-5z" fill="#f6f4ec" stroke="#26352a" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M32 33C25 29 26 22 32 16c6 6 7 13 0 17z" fill="#41664a"/>
+  <circle cx="21" cy="36" r="3.6" fill="#26352a"/>
+  <circle cx="43" cy="36" r="3.6" fill="#26352a"/>
+  <path d="M29 41h6l-3 3.500z" fill="#26352a" stroke="#26352a" stroke-width="1.500" stroke-linejoin="round"/>
+  <path d="M32 44c0 5-7 5-8 1M32 44c0 5 7 5 8 1" fill="none" stroke="#26352a" stroke-width="2.600" stroke-linecap="round"/>
+</svg>

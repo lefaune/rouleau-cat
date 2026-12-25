@@ -1,5 +1,5 @@
 /**
- * Rouleau's own components (`<rc-*>`): thin custom elements around native controls, no dependency.
+ * Miaouleau's own components (`<rc-*>`): thin custom elements around native controls, no dependency.
  *
  * - Form fields share `label`, `hint`, `value` / `checked` and fire `input` / `change` on the host.
  * - `<rc-details>` and `<rc-dialog>` fire `rc-show`, `rc-hide`, `rc-after-show`, `rc-after-hide` (not bubbling).

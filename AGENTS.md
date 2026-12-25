@@ -1,17 +1,20 @@
-# Rouleau — notes for AI agents
+# Miaouleau — notes for AI agents
 
 ## Context
 
-- Personal project. Target printer: a cat printer, model MX06 (384 dots wide, 203 dpi, 1-bit, continuous roll). The Phomemo T02 of the original project (clawfire/rouleau) still works.
-- Cat printer protocol: `src/print/cat.js`, tests in `tests/cat.test.js`.
-- T02 companion driver: https://github.com/clawfire/phomemo-t02-macos (the wire protocol in `src/print/raster.js` mirrors its `t02bridge/protocol.py`; keep them in sync).
+- Personal app, named Miaouleau (the GitHub repo is still `lefaune/rouleau-cat`). Target printer: a cat printer, model MX06 (384 dots wide, 203 dpi, 1-bit, continuous roll).
+- Cat printer protocol: `src/print/cat.js`, tests in `tests/cat.test.js`. This driver is proven on the owner's real MX06: keep it.
 - UI language: French. Code, comments and repo docs: English.
+- `LICENSE` keeps Thibault Milan's copyright (the project is a fork of clawfire/rouleau). The footer of every page says so and links `assets/licences.txt`, which `vite.config.js` builds from `LICENSE` and the licences of every bundled dependency. Keep all three: a new dependency or font needs its licence there.
+- Hosting: YunoHost with My Webapp, open to visitors (`docs/yunohost.md`, in French for the owner). No Netlify, no database.
+- Accounts are Miaouleau's own (the owner refused YunoHost's SSO), created by an administrator only, no open sign-up. All of the security is in `public/api/` (`_lib.php`: files, sessions, attempts): every endpoint but `session.php` starts with `require_user()` or `require_admin()`, every write goes through `post_body()`. The first administrator needs a code written on the server. `tests/accounts.test.js` runs the real PHP. `npm run dev` has no PHP and no account.
 
 ## Design system
 
 - UI is built with the in-house `<rc-*>` components of `src/ui/kit/` (native controls in a shadow root). No UI dependency: do not bring Web Awesome back.
 - Icons are Font Awesome Free SVGs bundled at build time: a new icon name must be added to the list in `src/ui/kit/icons.js`.
-- Light/dark follows the OS (`src/main.js`). Use the `--rc-*` tokens and `rc-*` layout utilities of `kit.css`; literal colours only there, plus `--paper` and the ink in `src/styles.css`.
+- Look: "herbier": sage and moss tones, square corners, thick ink borders, Archivo Black titles, old botanical/planetary signs (`src/ui/symbols.js`) and hatched engravings (`src/ui/plates.js`, `src/modules/signature-draw.js`). Light/dark follows the OS (`src/main.js`). Use the `--rc-*` tokens and `rc-*` layout utilities of `kit.css`; literal colours only there, plus `--paper` and the ink in `src/styles.css`.
+- Navigation: no sidebar. `#` is the home page (`src/ui/home.js`: ticket of the day, plate of the day, module index); `#<module id>` is a module page.
 
 ## Engine rules
 
@@ -21,16 +24,18 @@
 - Keep everything 384 px wide; no horizontal inset by default (the printer has physical margins).
 - Typography: use `TYPE` from `src/fonts.js`. Text ≥ 18 px. Section headers are black bands (`invert`), solid at max density; `frame` for outlined bands.
 - Default dither: Atkinson. Checkboxes must be drawn, not typed.
-- Modules return `blocks(values)` (the ticket without its signature); `buildTicket()` in `modules/index.js` adds the shared footer. The morning ticket stacks the `blocks` of any module not flagged `composable: false` (QR and dev tools are). Its composition is saved per user (`sections` in `rouleau:module:morning`, shape and legacy migration in `modules/morning-model.js`).
+- Modules return `blocks(values)` (the ticket without its signature); `buildTicket()` in `modules/index.js` adds the shared footer. The morning ticket stacks the `blocks` of any module not flagged `composable: false` (QR and dev tools are). Its composition is saved per user (`sections` in the `module:morning` setting, shape in `modules/morning-model.js`).
 - Editable modules (photo lab) set `editable: true` with `layers(values)` (text/sticker layers burnt into the bitmap by `engine/layers.js` after `renderTicket`) and `targets(values)` (photo rectangles to pan/zoom); `ui/editor.js` drives them on the preview. `transient: [keys]` values (photos) never reach localStorage. Stickers are the bundled Font Awesome icons (`engine/icons.js`). Modules can add first-level cards with `source` / `layersCard`.
-- ⌘P output is split into pages of max 297 mm (driver "Ticket 48 mm" size), cut on block boundaries (`engine/paginate.js`). Bluetooth and PNG are not limited.
+- The signature at the bottom of every ticket (`modules/footer.js`) is a small ASCII cat and « Imprimé avec Miaouleau ».
 
 ## Removed on purpose
 
-The owner dropped these modules of the original project: quote, focus, workout (Hevy), Basecamp ideas, Vinted parcel, moving box, furniture label, badges, GitHub / Jira.
+The owner dropped: quote, focus, workout (Hevy), Basecamp ideas, Vinted parcel, moving box, furniture label, badges, GitHub / Jira, budget, games (Sudoku, Star Battle, Numberlink), priorities, font specimen, the « Et plus encore » page and the coffee dialog, ⌘P system printing (T02), and the Netlify setup.
 
-## Added
+## Modules
 
-- Budget brick (`budget.js`, pure parsing in `budget-parse.js`): reads tables pasted from a spreadsheet, nothing fetched, text stays in localStorage.
-- Album of the day (`src/orphee/core.js`): orph.ee's public `app-catalogue.json` and a Deezer cover are fetched server-side by `/api/orphee` (Netlify function, Vite middleware in dev), because orph.ee sends no CORS headers. Never read orph.ee's private data files.
-- Daily tickets: painting (`tableau.js`) and creature (`creature.js`) read Wikipédia from the browser (`services/wiki.js`); botanical plate (`planche.js`) and Midjourney draw (`tirage.js`) use no network.
+weather, agenda, bujo, qr, photo, oracle, album, tableau, creature, planche, signature (plant of signature), tirage. The home page ticket is the morning ticket (`morning.js`), stacking the composable ones.
+
+- Album of the day (`src/orphee/core.js`, twin in `public/api/orphee.php`): orph.ee's public `app-catalogue.json` and a Deezer cover are fetched server-side, because orph.ee sends no CORS headers. The JS and PHP hash must agree (`tests/php.test.js`). Never read orph.ee's private data files.
+- Google Calendar feeds go through `public/api/gcal.php` (Vite proxy `/gcal` in dev).
+- Daily tickets: painting (`tableau.js`) and creature (`creature.js`) read Wikipédia from the browser (`services/wiki.js`); botanical plate (`planche.js`), plant of signature (`signature.js`) and Midjourney draw (`tirage.js`) use no network.
