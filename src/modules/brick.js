@@ -1,4 +1,4 @@
-/** Helpers shared by the small "brick" modules (weather, agenda, priorities, quote). */
+/** Helpers shared by the small "brick" modules (weather, agenda, priorities). */
 import { space, text } from '../engine/blocks.js';
 import { TYPE } from '../fonts.js';
 import { store } from '../store.js';

@@ -7,7 +7,7 @@
  *     group?: 'dev',              // tools for tuning Rouleau itself: collapsed "Développeurs" section of the menu
  *     description,
  *     defaults: { ...values },
- *     controls: [ ...schema ],    // rendered with Web Awesome, see src/ui/controls.js
+ *     controls: [ ...schema ],    // see src/ui/controls.js
  *     build(values) => blocks[]   // may be async (APIs, images…)
  *   }
  *
@@ -16,10 +16,8 @@
  * Composable modules implement `blocks(values)` instead of `build`: the ticket without its signature.
  * `buildTicket` adds the shared footer (unless the module sets `footer: false`), and the morning ticket
  * stacks the `blocks` of several modules under a single footer. Modules with `composable: false`
- * (QR, sideways badges, dev tools) keep a plain `build`.
+ * (QR, dev tools) keep a plain `build`.
  *   panel?(container, { values, onChange })  replaces the generic controls (the morning ticket's composer)
- *   group?: 'tasks'   task tickets (Basecamp ideas, GitHub / Jira soon) in their own collapsed section
- *   group?: 'moving'  moving-day labels (box, furniture destination) in their own collapsed section
  *   group?: 'bricks'  small building blocks (weather, agenda…) in their own collapsed section of the menu
  */
 import { footer } from './footer.js';
@@ -30,24 +28,15 @@ const part = (id) => PARTS.find((m) => m.id === id);
 
 export const MODULES = [
   morning,
-  part('workout'),
   part('bujo'),
-  part('focus'),
-  part('ideas'),
-  part('colis'),
-  part('carton'),
-  part('meuble'),
   part('qr'),
-  part('badge'),
   part('photo'),
   part('oracle'),
   part('games'),
   part('weather'),
   part('agenda'),
   part('priorities'),
-  part('quote'),
   part('specimen'),
-  { id: 'tasks', label: 'GitHub / Jira', icon: 'code-branch', soon: true, group: 'tasks' },
 ];
 
 /** Pages of the menu that are not modules (nothing to print, no controls, no preview). */

@@ -1,5 +1,5 @@
 /**
- * Schema → Web Awesome form controls.
+ * Schema → form controls (ui/kit).
  *
  * Supported types: text, textarea, number (input with +/- steppers), slider, date, switch, checkboxes, radio, select, image, button, buttons (a row of buttons), callout, custom (a module-owned widget), section (a titled card grouping the controls after it).
  * Every control writes into `values[key]` and calls `onChange(values)`.
@@ -56,15 +56,15 @@ export function renderControls(container, schema, values, onChange, onRefresh) {
     switch (c.type) {
       case 'section': {
         // A titled card that groups the controls following it, up to the next section.
-        group = el('wa-card', { appearance: 'outlined' }, [el('div', { slot: 'header', class: 'wa-heading-s' }, [c.title])]);
-        const body = el('div', { class: 'wa-stack wa-gap-m' });
+        group = el('rc-card', { appearance: 'outlined' }, [el('div', { slot: 'header', class: 'rc-heading-s' }, [c.title])]);
+        const body = el('div', { class: 'rc-stack rc-gap-m' });
         group.append(body);
         group.body = body;
         container.append(group);
         continue;
       }
       case 'text': {
-        node = el('wa-input', {
+        node = el('rc-input', {
           label: c.label,
           hint: c.hint,
           placeholder: c.placeholder,
@@ -81,7 +81,7 @@ export function renderControls(container, schema, values, onChange, onRefresh) {
         break;
       }
       case 'textarea': {
-        node = el('wa-textarea', { label: c.label, hint: c.hint, rows: c.rows ?? 3, resize: 'auto' });
+        node = el('rc-textarea', { label: c.label, hint: c.hint, rows: c.rows ?? 3, resize: 'auto' });
         node.value = values[c.key] ?? '';
         node.addEventListener('input', () => {
           values[c.key] = node.value;
@@ -90,7 +90,7 @@ export function renderControls(container, schema, values, onChange, onRefresh) {
         break;
       }
       case 'number': {
-        node = el('wa-number-input', { label: c.label, hint: c.hint, min: c.min, max: c.max, step: c.step ?? 1, inputmode: 'numeric' });
+        node = el('rc-number-input', { label: c.label, hint: c.hint, min: c.min, max: c.max, step: c.step ?? 1, inputmode: 'numeric' });
         node.value = Number(values[c.key] ?? c.min ?? 0);
         node.addEventListener('input', () => {
           const n = Number(node.value);
@@ -100,8 +100,8 @@ export function renderControls(container, schema, values, onChange, onRefresh) {
         break;
       }
       case 'date': {
-        // Web Awesome date input (segmented field + calendar popup). Stores an ISO `YYYY-MM-DD`, or '' when cleared.
-        node = el('wa-date-input', { label: c.label, hint: c.hint, 'with-clear': true });
+        // Native date field. Stores an ISO `YYYY-MM-DD`, or '' when cleared.
+        node = el('rc-date-input', { label: c.label, hint: c.hint, 'with-clear': true });
         node.value = values[c.key] ?? '';
         node.addEventListener('change', () => {
           values[c.key] = node.value || '';
@@ -110,7 +110,7 @@ export function renderControls(container, schema, values, onChange, onRefresh) {
         break;
       }
       case 'slider': {
-        node = el('wa-slider', {
+        node = el('rc-slider', {
           label: c.label,
           hint: c.hint,
           min: c.min ?? 0,
@@ -126,7 +126,7 @@ export function renderControls(container, schema, values, onChange, onRefresh) {
         break;
       }
       case 'switch': {
-        node = el('wa-switch', { hint: c.hint }, [c.label]);
+        node = el('rc-switch', { hint: c.hint }, [c.label]);
         node.checked = Boolean(values[c.key]);
         node.addEventListener('change', () => {
           values[c.key] = node.checked;
@@ -136,10 +136,10 @@ export function renderControls(container, schema, values, onChange, onRefresh) {
         break;
       }
       case 'checkboxes': {
-        node = el('wa-checkbox-group', { label: c.label, hint: c.hint });
+        node = el('rc-checkbox-group', { label: c.label, hint: c.hint });
         const selected = new Set(values[c.key] ?? []);
         for (const opt of c.options) {
-          const box = el('wa-checkbox', { hint: opt.hint }, [opt.label]);
+          const box = el('rc-checkbox', { hint: opt.hint }, [opt.label]);
           box.checked = selected.has(opt.value);
           box.addEventListener('change', () => {
             if (box.checked) selected.add(opt.value);
@@ -152,9 +152,9 @@ export function renderControls(container, schema, values, onChange, onRefresh) {
         break;
       }
       case 'radio': {
-        node = el('wa-radio-group', { label: c.label, hint: c.hint, orientation: 'horizontal' });
+        node = el('rc-radio-group', { label: c.label, hint: c.hint, orientation: 'horizontal' });
         for (const opt of c.options) {
-          node.append(el('wa-radio', { value: opt.value, appearance: 'button' }, [opt.label]));
+          node.append(el('rc-radio', { value: opt.value, appearance: 'button' }, [opt.label]));
         }
         node.value = String(values[c.key]);
         node.addEventListener('change', () => {
@@ -165,8 +165,8 @@ export function renderControls(container, schema, values, onChange, onRefresh) {
         break;
       }
       case 'select': {
-        node = el('wa-select', { label: c.label, hint: c.hint });
-        for (const opt of c.options) node.append(el('wa-option', { value: opt.value }, [opt.label]));
+        node = el('rc-select', { label: c.label, hint: c.hint });
+        for (const opt of c.options) node.append(el('rc-option', { value: opt.value }, [opt.label]));
         node.value = String(values[c.key] ?? '');
         node.addEventListener('change', () => {
           values[c.key] = node.value;
@@ -177,7 +177,7 @@ export function renderControls(container, schema, values, onChange, onRefresh) {
       }
       case 'image': {
         // Picks an image, shrinks it and stores it in `values[key]` as a JPEG data URL (empty string = none).
-        node = el('wa-file-input', { label: c.label, hint: c.hint, accept: 'image/*' });
+        node = el('rc-file-input', { label: c.label, hint: c.hint, accept: 'image/*' });
         node.addEventListener('change', async () => {
           const file = node.files?.[0];
           try {
@@ -194,7 +194,7 @@ export function renderControls(container, schema, values, onChange, onRefresh) {
         break;
       }
       case 'button': {
-        node = el('wa-button', { size: 's', appearance: 'outlined', variant: c.variant ?? 'neutral' }, [c.label]);
+        node = el('rc-button', { size: 's', appearance: 'outlined', variant: c.variant ?? 'neutral' }, [c.label]);
         node.addEventListener('click', () => {
           c.onClick?.(values);
           emit();
@@ -204,9 +204,9 @@ export function renderControls(container, schema, values, onChange, onRefresh) {
       }
       case 'buttons': {
         // Several buttons on one line (they wrap when the panel is narrow): `buttons: [{ label, onClick }]`.
-        node = el('div', { class: 'wa-cluster wa-gap-xs' });
+        node = el('div', { class: 'rc-cluster rc-gap-xs' });
         for (const b of c.buttons) {
-          const btn = el('wa-button', { size: 's', appearance: 'outlined', variant: b.variant ?? 'neutral' }, [b.label]);
+          const btn = el('rc-button', { size: 's', appearance: 'outlined', variant: b.variant ?? 'neutral' }, [b.label]);
           btn.addEventListener('click', () => {
             b.onClick?.(values);
             emit();
@@ -218,16 +218,16 @@ export function renderControls(container, schema, values, onChange, onRefresh) {
       }
       case 'custom': {
         // A module-owned widget: `render(container, values, emit, refresh)` fills a host element.
-        node = el('div', { class: 'wa-stack wa-gap-m' });
+        node = el('div', { class: 'rc-stack rc-gap-m' });
         c.render(node, values, emit, () => onRefresh?.(values));
         break;
       }
       case 'callout': {
-        const icon = el('wa-icon', {
+        const icon = el('rc-icon', {
           slot: 'icon',
           name: { danger: 'triangle-exclamation', warning: 'triangle-exclamation', success: 'circle-check' }[c.variant] ?? 'circle-info',
         });
-        node = el('wa-callout', { variant: c.variant ?? 'neutral', size: 's' }, [icon, c.text]);
+        node = el('rc-callout', { variant: c.variant ?? 'neutral', size: 's' }, [icon, c.text]);
         break;
       }
       default:
