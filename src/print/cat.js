@@ -19,8 +19,8 @@
 import { PRINT_WIDTH } from '../engine/constants.js';
 
 const ROW_BYTES = PRINT_WIDTH / 8;
-/** Darkness set by the user, 1..10. On a real MX06, energy 0x6000 (between 3 and 4) came out too light. */
-export const DEFAULT_DARKNESS = 8;
+/** Darkness set by the user, 1..10. The owner's MX06 prints best at the maximum. */
+export const DEFAULT_DARKNESS = 10;
 const energyOf = (darkness) => Math.round((darkness / 10) * 0xffff);
 /** The two darkest levels also slow the paper down, so that each row heats for longer. */
 const speedOf = (darkness) => ({ 9: 36, 10: 40 })[darkness] ?? 32;
