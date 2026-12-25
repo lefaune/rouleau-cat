@@ -15,7 +15,7 @@ const el = (tag, attrs = {}, children = []) => {
 };
 
 const iconButton = (icon, label, onClick) => {
-  const btn = el('wa-button', { size: 's', appearance: 'plain', variant: 'neutral' }, [el('wa-icon', { name: icon, label })]);
+  const btn = el('rc-button', { size: 's', appearance: 'plain', variant: 'neutral' }, [el('rc-icon', { name: icon, label })]);
   btn.addEventListener('click', onClick);
   return btn;
 };
@@ -36,12 +36,12 @@ export function mountComposer(container, { values, onChange, parts, defaultsOf }
   };
   commit();
 
-  const head = el('div', { class: 'wa-stack wa-gap-l' });
+  const head = el('div', { class: 'rc-stack rc-gap-l' });
   renderControls(head, [{ type: 'text', key: 'name', label: 'Prénom', hint: 'Optionnel : « Bonjour Prénom ».' }], values, () => onChange(values));
 
   const list = el('div', { class: 'composer-list' });
-  const picker = el('wa-select', { label: 'Ajouter une section', placeholder: 'Choisir un module…', size: 's' });
-  for (const m of parts) picker.append(el('wa-option', { value: m.id }, [m.label]));
+  const picker = el('rc-select', { label: 'Ajouter une section', placeholder: 'Choisir un module…', size: 's' });
+  for (const m of parts) picker.append(el('rc-option', { value: m.id }, [m.label]));
   picker.addEventListener('change', () => {
     const mod = byId(picker.value);
     if (!mod) return;
@@ -66,7 +66,7 @@ export function mountComposer(container, { values, onChange, parts, defaultsOf }
       if (typeof schema === 'function') {
         const result = schema(inst.values);
         if (result instanceof Promise) {
-          box.replaceChildren(el('wa-spinner'));
+          box.replaceChildren(el('rc-spinner'));
           try {
             schema = await result;
           } catch (err) {
@@ -84,17 +84,17 @@ export function mountComposer(container, { values, onChange, parts, defaultsOf }
 
   function card(inst, index) {
     const mod = byId(inst.module);
-    const settings = el('div', { class: 'wa-stack wa-gap-l' });
-    const details = el('wa-details', { summary: 'Réglages', appearance: 'plain', size: 's' }, [settings]);
+    const settings = el('div', { class: 'rc-stack rc-gap-l' });
+    const details = el('rc-details', { summary: 'Réglages', appearance: 'plain', size: 's' }, [settings]);
     details.toggleAttribute('open', open.has(inst.uid));
-    details.addEventListener('wa-show', () => open.add(inst.uid));
-    details.addEventListener('wa-hide', () => open.delete(inst.uid));
+    details.addEventListener('rc-show', () => open.add(inst.uid));
+    details.addEventListener('rc-hide', () => open.delete(inst.uid));
     mountSettings(settings, mod, inst);
 
-    const grip = el('span', { class: 'composer-grip', title: 'Glisser pour déplacer' }, [el('wa-icon', { name: 'grip-vertical', label: 'Déplacer' })]);
+    const grip = el('span', { class: 'composer-grip', title: 'Glisser pour déplacer' }, [el('rc-icon', { name: 'grip-vertical', label: 'Déplacer' })]);
     const bar = el('div', { class: 'composer-bar' }, [
       grip,
-      el('span', { class: 'composer-name' }, [el('wa-icon', { name: mod.icon }), mod.label]),
+      el('span', { class: 'composer-name' }, [el('rc-icon', { name: mod.icon }), mod.label]),
       iconButton('arrow-up', 'Monter', () => move(inst.uid, index - 1)),
       iconButton('arrow-down', 'Descendre', () => move(inst.uid, index + 1)),
       iconButton('trash', 'Retirer', () => {

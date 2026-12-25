@@ -1,0 +1,96 @@
+/* Inside the shadow root of every rc-* element. Colours and sizes come from the tokens of kit.css. */
+*, ::before, ::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+:host { display: block; }
+:host([hidden]) { display: none; }
+svg { display: block; block-size: 1em; inline-size: auto; max-inline-size: 100%; }
+:focus-visible { outline: 3px solid var(--rc-color-focus); outline-offset: 2px; }
+
+:host(rc-icon) { display: inline-flex; align-items: center; justify-content: center; min-inline-size: 1.25em; vertical-align: -0.125em; }
+
+/* Button */
+:host(rc-button) { display: inline-block; }
+.base {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--rc-space-xs);
+  inline-size: 100%; min-block-size: 2.75rem; padding: 0 var(--rc-space-m);
+  border: var(--rc-border-width-m) solid var(--rc-color-line); border-radius: var(--rc-border-radius-m);
+  background: var(--rc-color-surface-default); color: var(--rc-color-text-normal);
+  font: inherit; font-weight: 700; text-decoration: none; cursor: pointer;
+}
+:host([size='s']) .base { min-block-size: 2.25rem; padding-inline: var(--rc-space-s); font-size: var(--rc-font-size-s); }
+.base:hover { background: var(--rc-color-neutral-fill-quiet); }
+.base:active { translate: 0 1px; }
+:host([variant='brand']) .base, :host([appearance='accent']) .base { background: var(--rc-color-brand-fill-loud); color: var(--rc-color-brand-on-loud); }
+:host([variant='brand']) .base:hover, :host([appearance='accent']) .base:hover { filter: brightness(1.08); }
+:host([appearance='plain']) .base { border-color: transparent; background: none; }
+:host([appearance='plain']) .base:hover { background: var(--rc-color-neutral-fill-quiet); }
+.base:disabled { opacity: 0.55; cursor: not-allowed; }
+.base[aria-busy='true'] { cursor: progress; }
+
+/* Fields */
+.field { display: flex; flex-direction: column; gap: var(--rc-space-2xs); }
+.label { font-weight: 700; }
+.hint { display: block; color: var(--rc-color-text-quiet); font-size: var(--rc-font-size-s); }
+.row { display: flex; align-items: center; gap: var(--rc-space-2xs); }
+.row .control { flex: 1; min-inline-size: 0; }
+.field .control:not([type='range']) {
+  inline-size: 100%; min-block-size: 2.5rem; padding: var(--rc-space-2xs) var(--rc-space-xs);
+  border: var(--rc-border-width-m) solid var(--rc-color-line); border-radius: var(--rc-border-radius-m);
+  background: var(--rc-color-field); color: inherit; font: inherit;
+}
+textarea.control { resize: vertical; field-sizing: content; min-block-size: 5lh !important; }
+input[type='number'] { appearance: textfield; text-align: center; }
+input::-webkit-inner-spin-button { display: none; }
+input[type='range'], input[type='checkbox'] { accent-color: var(--rc-color-brand-fill-loud); }
+output { min-inline-size: 3ch; text-align: end; font-variant-numeric: tabular-nums; }
+.step {
+  display: inline-grid; place-items: center; flex: none; inline-size: 2.5rem; block-size: 2.5rem;
+  border: var(--rc-border-width-m) solid var(--rc-color-line); border-radius: var(--rc-border-radius-m);
+  background: none; color: inherit; font-size: 1rem; cursor: pointer;
+}
+.step:hover { background: var(--rc-color-neutral-fill-quiet); }
+
+.check { display: flex; gap: var(--rc-space-xs); align-items: flex-start; cursor: pointer; }
+.check .control { flex: none; inline-size: 1.25rem; block-size: 1.25rem; margin: 0.1em 0 0; }
+.control[role='switch'] {
+  appearance: none; position: relative; inline-size: 2.5rem; block-size: 1.4rem;
+  border: var(--rc-border-width-m) solid var(--rc-color-line); border-radius: 1rem; background: var(--rc-color-field); cursor: pointer;
+}
+.control[role='switch']::after {
+  content: ''; position: absolute; inset: 2px auto 2px 2px; aspect-ratio: 1; border-radius: 50%;
+  background: var(--rc-color-line); transition: translate 0.12s;
+}
+.control[role='switch']:checked { background: var(--rc-color-brand-fill-loud); }
+.control[role='switch']:checked::after { background: var(--rc-color-brand-on-loud); translate: 1.1rem 0; }
+
+:host(rc-checkbox-group) .options { display: grid; gap: var(--rc-space-xs); }
+:host(rc-radio-group) .options { display: flex; flex-wrap: wrap; gap: var(--rc-space-2xs); }
+:host(rc-radio) {
+  padding: var(--rc-space-2xs) var(--rc-space-s); cursor: pointer; font-size: var(--rc-font-size-s); font-weight: 700;
+  border: var(--rc-border-width-m) solid var(--rc-color-line); border-radius: var(--rc-border-radius-m); background: var(--rc-color-surface-default);
+}
+:host(rc-radio:hover) { background: var(--rc-color-neutral-fill-quiet); }
+:host(rc-radio[aria-checked='true']) { background: var(--rc-color-line); color: var(--rc-color-surface-default); }
+:host(rc-radio:focus-visible) { outline: 3px solid var(--rc-color-focus); outline-offset: 2px; }
+
+/* Details */
+summary { display: flex; align-items: center; justify-content: space-between; gap: var(--rc-space-xs); cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+.chevron { font-size: 0.75em; transition: rotate 0.12s; }
+details[open] .chevron { rotate: 180deg; }
+:host(rc-details:not([appearance='plain'])) { border: var(--rc-border-width-m) solid var(--rc-color-line); border-radius: var(--rc-border-radius-m); background: var(--rc-color-surface-default); }
+:host(rc-details:not([appearance='plain'])) summary { padding: var(--rc-space-s) var(--rc-space-m); }
+:host(rc-details:not([appearance='plain'])) [part='content'] { padding: var(--rc-space-xs) var(--rc-space-m) var(--rc-space-m); }
+
+/* Dialog */
+:host(rc-dialog) { display: contents; }
+dialog {
+  inline-size: min(34rem, calc(100vw - 2rem)); max-block-size: calc(100dvh - 2rem); padding: 0; overflow: auto;
+  border: var(--rc-border-width-m) solid var(--rc-color-line); border-radius: var(--rc-border-radius-m);
+  background: var(--rc-color-surface-default); color: var(--rc-color-text-normal);
+}
+dialog::backdrop { background: rgb(0 0 0 / 0.5); }
+dialog header { display: flex; align-items: center; justify-content: space-between; gap: var(--rc-space-s); padding: var(--rc-space-m) var(--rc-space-m) 0; }
+dialog h2 { margin: 0; font-size: var(--rc-font-size-l); }
+dialog .body { padding: var(--rc-space-m); }
+dialog footer { padding: 0 var(--rc-space-m) var(--rc-space-m); }
