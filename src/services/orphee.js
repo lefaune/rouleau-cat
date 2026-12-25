@@ -1,4 +1,4 @@
-/** Client of /api/orphee (Netlify Function, or the Vite dev middleware): the album of the day from orph.ee. */
+/** Client of api/orphee.php (or the Vite dev middleware, in dev): the album of the day from orph.ee. */
 export class OrpheeUnavailable extends Error {}
 
 const load = (src) =>
@@ -13,7 +13,7 @@ const load = (src) =>
 export async function albumOfTheDay(seed) {
   let res;
   try {
-    res = await fetch(`/api/orphee?seed=${encodeURIComponent(seed)}`);
+    res = await fetch(import.meta.env.DEV ? `/api/orphee?seed=${encodeURIComponent(seed)}` : new URL(`api/orphee.php?seed=${encodeURIComponent(seed)}`, document.baseURI).href, { credentials: 'same-origin' });
   } catch {
     throw new OrpheeUnavailable('Impossible de joindre orph.ee.');
   }

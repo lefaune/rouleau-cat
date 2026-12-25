@@ -7,7 +7,7 @@
 import { MAX_PAGE_MM, mmToDots } from '../engine/constants.js';
 import { paginate } from '../engine/paginate.js';
 
-export async function downloadPNG(bitmap, filename = 'rouleau.png') {
+export async function downloadPNG(bitmap, filename = 'miaouleau.png') {
   const blob = await bitmap.toPNGBlob();
   const url = URL.createObjectURL(blob);
   const a = Object.assign(document.createElement('a'), { href: url, download: filename });

@@ -30,7 +30,7 @@ export async function renderTicket(blocks, { inset = 0, top = 8, bottom = 16, wi
     try {
       parts.push(renderBlock(b, { width, inset }));
     } catch (err) {
-      console.error('[rouleau] block failed', b, err);
+      console.error('[miaouleau] block failed', b, err);
     }
   }
   parts.push(Bitmap.blank(bottom, width));

@@ -16,3 +16,7 @@ skills-lock.json
 
 # /brag video output
 brag-output*/
+
+# Per-user settings written by public/api/settings.php when testing locally
+public/data/
+public/api/config.php

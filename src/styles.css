@@ -1,5 +1,5 @@
 /*
- * Rouleau — app styles on top of the components and tokens of ui/kit.
+ * Miaouleau — app styles on top of the components and tokens of ui/kit.
  * Only two literal colours on purpose: the thermal paper and its ink.
  * Physical sizes (px of the 384-dot head, mm of paper) are literal by nature.
  */
@@ -26,32 +26,49 @@ body {
   position: sticky;
   inset-block-start: 0;
   z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--rc-space-s);
   padding: var(--rc-space-s) var(--rc-space-l);
   border-block-end: var(--rc-border-width-m) solid var(--rc-color-line);
   background: var(--rc-color-surface-default);
 }
 
-.app-body {
-  display: grid;
-  grid-template-columns: 17rem minmax(0, 1fr);
-  align-items: start;
+.brand-name {
+  font-family: 'Archivo Black', var(--rc-font-family-heading);
+  font-size: var(--rc-font-size-l);
+  letter-spacing: -0.01em;
+  color: var(--rc-color-brand-fill-loud);
+  text-decoration: none;
 }
 
-.app-body > main {
+.user-chip {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: var(--rc-font-size-xs);
+  color: var(--rc-color-text-quiet);
+}
+
+.user-chip[data-sync='error'] {
+  color: var(--rc-color-danger);
+}
+
+main {
   padding: var(--rc-space-xl);
 }
 
-.app-nav {
-  position: sticky;
-  inset-block-start: 4rem;
-  max-block-size: calc(100dvh - 4rem);
-  overflow-y: auto;
-  padding: var(--rc-space-m);
+/* the layout classes set `display`, which would beat the `hidden` attribute */
+.home[hidden],
+.workspace[hidden],
+#print-actions[hidden] {
+  display: none;
 }
 
-.mobile-bar,
-.nav-backdrop {
-  display: none;
+.back-link {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: var(--rc-font-size-s);
+  color: var(--rc-color-text-quiet);
 }
 
 @media (width < 900px) {
@@ -60,197 +77,204 @@ body {
     padding-inline: var(--rc-space-m);
   }
 
-  .app-body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .app-body > main {
+  main {
     padding: var(--rc-space-m);
   }
-
-  .mobile-bar {
-    display: flex;
-    padding: var(--rc-space-2xs) var(--rc-space-xs);
-  }
-
-  .app-nav {
-    position: fixed;
-    inset: 0 auto 0 0;
-    z-index: 5;
-    inline-size: min(19rem, 85vw);
-    max-block-size: none;
-    background: var(--rc-color-surface-default);
-    visibility: hidden;
-    translate: -100% 0;
-    transition: translate 0.15s, visibility 0.15s;
-  }
-
-  .nav-open .app-nav {
-    visibility: visible;
-    translate: 0 0;
-  }
-
-  .nav-open .nav-backdrop {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 4;
-    background: oklch(0% 0 0 / 0.5);
-  }
 }
 
-/* ---------- Header ---------- */
+/* ---------- Home ---------- */
 
-.brand-icon {
-  font-size: var(--rc-font-size-l);
-}
-
-.brand-name {
-  font-family: 'Archivo Black', var(--rc-font-family-heading);
-  font-size: var(--rc-font-size-l);
-  letter-spacing: 0.02em;
-}
-
-/* ---------- Navigation ---------- */
-
-.nav-title {
-  padding-block-end: var(--rc-space-2xs);
-}
-
-.nav-item {
-  display: flex;
-  align-items: center;
-  gap: var(--rc-space-xs);
-  padding: var(--rc-space-xs) var(--rc-space-s);
-  border-radius: var(--rc-border-radius-m);
-  color: var(--rc-color-text-normal);
-  text-decoration: none;
-}
-
-.nav-item rc-icon {
-  inline-size: 1.25em;
-  color: var(--rc-color-text-quiet);
-}
-
-.nav-item rc-badge {
-  margin-inline-start: auto;
-}
-
-a.nav-item:hover {
-  background: var(--rc-color-neutral-fill-quiet);
-}
-
-a.nav-item[aria-current='page'] {
-  background: var(--rc-color-brand-fill-quiet);
-  color: var(--rc-color-brand-on-quiet);
-  font-weight: var(--rc-font-weight-semibold);
-}
-
-a.nav-item[aria-current='page'] rc-icon {
-  color: inherit;
-}
-
-.nav-item[aria-disabled='true'] {
-  color: var(--rc-color-text-quiet);
-  cursor: default;
-}
-
-/* Collapsed "Développeurs" group: the summary looks like a nav item, its entries are indented. */
-.nav-group {
-  margin-block-start: var(--rc-space-s);
-}
-
-.nav-group::part(summary) {
-  padding: var(--rc-space-xs) var(--rc-space-s);
-  border-radius: var(--rc-border-radius-m);
-  color: var(--rc-color-text-quiet);
-}
-
-.nav-group::part(summary):hover {
-  background: var(--rc-color-neutral-fill-quiet);
-}
-
-.nav-group::part(content) {
-  padding-inline-start: var(--rc-space-m);
-}
-
-.nav-group-title {
-  display: flex;
-  align-items: center;
-  gap: var(--rc-space-xs);
-}
-
-.nav-group-title rc-icon {
-  inline-size: 1.25em;
-}
-
-.nav-sep {
-  inline-size: 100%;
-  margin-block: var(--rc-space-xs);
-  border: 0;
-  border-block-start: var(--rc-border-width-s) var(--rc-border-style) var(--rc-color-surface-border);
-}
-
-/* "Fait par": always at the foot of the menu. */
-.credit {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--rc-space-2xs);
-  padding: var(--rc-space-s) var(--rc-space-s) var(--rc-space-xs);
-  font-size: var(--rc-font-size-s);
-  color: var(--rc-color-text-quiet);
-}
-
-.credit-repo {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--rc-space-2xs);
-}
-
-.credit a,
-.about a {
-  color: inherit;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
-}
-
-/* ---------- "Et plus encore" ---------- */
-
-.page-main {
-  max-inline-size: 42rem;
+.home {
+  max-inline-size: 70rem;
   margin-inline: auto;
 }
 
-/* the layout classes set `display`, which would beat the `hidden` attribute */
-.page-main[hidden],
-.workspace[hidden],
-#print-actions[hidden] {
-  display: none;
+.home-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--rc-space-l);
+  margin-block-end: var(--rc-space-xl);
 }
 
-.about h1,
-.about h2,
-.about p {
+.home-title {
   margin: 0;
+  font-family: 'Archivo Black', var(--rc-font-family-heading);
+  font-weight: 400;
+  font-size: clamp(3.5rem, 12vw, 8rem);
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  color: var(--rc-color-brand-fill-loud);
 }
 
-.about h1 {
-  font-size: var(--rc-font-size-2xl);
-}
-
-.about h2 {
+.home-sub {
+  margin: var(--rc-space-s) 0 0;
   font-size: var(--rc-font-size-l);
 }
 
-.about-list {
-  padding-inline-start: var(--rc-space-l);
-  margin: 0;
+.home-sub::first-letter {
+  text-transform: uppercase;
 }
 
-.about-credit {
-  color: var(--rc-color-text-quiet);
+.home-ornament {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rc-space-s);
+  margin-block-start: var(--rc-space-m);
+  color: var(--rc-color-brand-fill-loud);
+}
+
+.home-plate {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--rc-space-m);
+  max-inline-size: 26rem;
+  margin: 0;
+  padding-block-end: var(--rc-space-xs);
+  border-block-end: var(--rc-border-width-m) solid var(--rc-color-line);
   font-size: var(--rc-font-size-s);
+  line-height: 1.35;
+}
+
+.home-plate svg {
+  flex: none;
+  block-size: auto;
+  padding: var(--rc-space-xs);
+  border: var(--rc-border-width-m) solid var(--rc-color-line);
+  background: var(--rc-color-surface-default);
+  color: var(--rc-color-line);
+}
+
+.home-plate b,
+.home-label {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: var(--rc-font-size-xs);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.home-label {
+  margin: 0 0 var(--rc-space-xs);
+}
+
+.home-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
+  gap: var(--rc-space-2xl);
+  align-items: start;
+}
+
+@media (width < 820px) {
+  .home-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.home-paper {
+  padding: var(--tooth) calc(384px * 4 / 48 * 0.5);
+  background: var(--paper);
+  border: var(--rc-border-width-m) solid var(--rc-color-line);
+}
+
+.home-ticket {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 384px;
+  margin-inline: auto;
+  image-rendering: pixelated;
+  mix-blend-mode: multiply;
+}
+
+.home-print {
+  display: block;
+  margin-block-start: var(--rc-space-m);
+}
+
+.home-status,
+.home-meta {
+  margin: var(--rc-space-xs) 0 0;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: var(--rc-font-size-xs);
+}
+
+.home-meta {
+  color: var(--rc-color-text-quiet);
+}
+
+.home-compose {
+  display: inline-block;
+  margin-block-start: var(--rc-space-s);
+  color: inherit;
+}
+
+.home-index {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--rc-space-m);
+}
+
+.home-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--rc-space-2xs);
+  block-size: 100%;
+  padding: var(--rc-space-m);
+  border: var(--rc-border-width-m) solid var(--rc-color-line);
+  border-block-start-width: 10px;
+  background: var(--rc-color-surface-default);
+  color: inherit;
+  text-decoration: none;
+}
+
+.home-card:hover {
+  background: var(--rc-color-page);
+}
+
+.home-card:focus-visible {
+  outline: 3px solid var(--rc-color-focus);
+  outline-offset: 3px;
+}
+
+.home-card-n,
+.home-card-cat {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: var(--rc-font-size-xs);
+  color: var(--rc-color-text-quiet);
+}
+
+.home-card-cat {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--rc-color-brand-fill-loud);
+}
+
+.home-card-sign {
+  position: absolute;
+  inset-block-start: var(--rc-space-s);
+  inset-inline-end: var(--rc-space-s);
+  color: var(--rc-color-brand-fill-loud);
+}
+
+.home-card-title {
+  font-family: 'Archivo Black', var(--rc-font-family-heading);
+  font-size: var(--rc-font-size-xl);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+
+.home-card-desc {
+  font-size: var(--rc-font-size-s);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 /* ---------- Workspace ---------- */

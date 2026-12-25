@@ -1,9 +1,9 @@
 import { defineConfig } from 'vite';
 import { OrpheeError, fetchPick } from './src/orphee/core.js';
 
-// Dev-only twin of netlify/functions/orphee.mjs.
+// Dev-only twin of public/api/orphee.php (the PHP is what runs in production).
 const orpheeDev = {
-  name: 'rouleau-orphee-dev',
+  name: 'miaouleau-orphee-dev',
   configureServer(server) {
     server.middlewares.use('/api/orphee', async (req, res) => {
       const q = new URL(req.url, 'http://localhost').searchParams;
@@ -22,7 +22,7 @@ const orpheeDev = {
   },
 };
 
-// Relative base so the build works from any sub-path (GitHub Pages, YunoHost, a USB stick…).
+// Relative base so the build works from any sub-path (GitHub Pages, YunoHost My Webapp, a USB stick…).
 export default defineConfig({
   base: './',
   plugins: [orpheeDev],

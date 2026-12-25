@@ -1,4 +1,4 @@
-/* Rouleau's design tokens, layout utilities, and the rc-* tags that need no script. */
+/* Miaouleau's design tokens, layout utilities, and the rc-* tags that need no script. */
 
 :root {
   color-scheme: light;
@@ -24,20 +24,20 @@
   --rc-border-width-s: 1px;
   --rc-border-width-m: 2px;
   --rc-border-style: solid;
-  --rc-border-radius-m: 4px;
+  --rc-border-radius-m: 0;
   --rc-border-radius-pill: 999px;
 
-  --rc-color-page: oklch(96% 0.006 95);
-  --rc-color-surface-default: oklch(100% 0 0);
-  --rc-color-surface-border: oklch(82% 0.006 95);
-  --rc-color-field: oklch(100% 0 0);
-  --rc-color-line: oklch(22% 0.01 260);
-  --rc-color-text-normal: oklch(22% 0.01 260);
-  --rc-color-text-quiet: oklch(46% 0.01 260);
-  --rc-color-neutral-fill-quiet: oklch(91% 0.006 95);
-  --rc-color-brand-fill-quiet: oklch(91% 0.05 30);
-  --rc-color-brand-on-quiet: oklch(38% 0.13 30);
-  --rc-color-brand-fill-loud: oklch(53% 0.19 30);
+  --rc-color-page: oklch(90% 0.02 125);
+  --rc-color-surface-default: oklch(96.5% 0.01 100);
+  --rc-color-surface-border: oklch(72% 0.025 125);
+  --rc-color-field: oklch(98.5% 0.006 100);
+  --rc-color-line: oklch(26% 0.025 140);
+  --rc-color-text-normal: oklch(26% 0.025 140);
+  --rc-color-text-quiet: oklch(45% 0.025 140);
+  --rc-color-neutral-fill-quiet: oklch(88% 0.02 125);
+  --rc-color-brand-fill-quiet: oklch(88% 0.05 140);
+  --rc-color-brand-on-quiet: oklch(32% 0.07 145);
+  --rc-color-brand-fill-loud: oklch(47% 0.07 145);
   --rc-color-brand-on-loud: oklch(100% 0 0);
   --rc-color-focus: oklch(60% 0.18 255);
   --rc-color-success: oklch(48% 0.13 150);
@@ -47,17 +47,19 @@
 
 .rc-dark {
   color-scheme: dark;
-  --rc-color-page: oklch(18% 0.008 260);
-  --rc-color-surface-default: oklch(23% 0.01 260);
-  --rc-color-surface-border: oklch(38% 0.01 260);
-  --rc-color-field: oklch(18% 0.008 260);
-  --rc-color-line: oklch(80% 0.006 95);
-  --rc-color-text-normal: oklch(94% 0.004 95);
-  --rc-color-text-quiet: oklch(74% 0.008 95);
-  --rc-color-neutral-fill-quiet: oklch(31% 0.01 260);
-  --rc-color-brand-fill-quiet: oklch(34% 0.07 30);
-  --rc-color-brand-on-quiet: oklch(90% 0.05 30);
+  --rc-color-page: oklch(20% 0.02 140);
+  --rc-color-surface-default: oklch(25% 0.025 140);
+  --rc-color-surface-border: oklch(40% 0.03 140);
+  --rc-color-field: oklch(20% 0.02 140);
+  --rc-color-line: oklch(82% 0.03 125);
+  --rc-color-text-normal: oklch(93% 0.015 110);
+  --rc-color-text-quiet: oklch(75% 0.025 120);
+  --rc-color-neutral-fill-quiet: oklch(32% 0.03 140);
+  --rc-color-brand-fill-quiet: oklch(35% 0.05 145);
+  --rc-color-brand-on-quiet: oklch(90% 0.05 140);
   --rc-color-focus: oklch(75% 0.14 255);
+  --rc-color-brand-fill-loud: oklch(74% 0.09 140);
+  --rc-color-brand-on-loud: oklch(20% 0.03 140);
   --rc-color-success: oklch(76% 0.15 150);
   --rc-color-warning: oklch(80% 0.13 80);
   --rc-color-danger: oklch(74% 0.14 25);

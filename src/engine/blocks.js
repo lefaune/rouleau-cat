@@ -335,7 +335,7 @@ export function renderBlock(block, { width = PRINT_WIDTH, inset = 0 } = {}) {
     case 'draw':
       return renderDraw(block, width);
     default:
-      console.warn('[rouleau] unknown block type', block);
+      console.warn('[miaouleau] unknown block type', block);
       return Bitmap.blank(0, width);
   }
 }

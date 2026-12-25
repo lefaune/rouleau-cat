@@ -4,7 +4,7 @@
  * A module is a plain object:
  *   {
  *     id, label, icon,            // icon = Font Awesome Free name
- *     group?: 'dev',              // tools for tuning Rouleau itself: collapsed "Développeurs" section of the menu
+ *     group?: 'dev',              // tools for tuning the app itself
  *     description,
  *     defaults: { ...values },
  *     controls: [ ...schema ],    // see src/ui/controls.js
@@ -18,7 +18,6 @@
  * stacks the `blocks` of several modules under a single footer. Modules with `composable: false`
  * (QR, dev tools) keep a plain `build`.
  *   panel?(container, { values, onChange })  replaces the generic controls (the morning ticket's composer)
- *   group?: 'bricks'  small building blocks (weather, agenda…) in their own collapsed section of the menu
  */
 import { footer } from './footer.js';
 import morning from './morning.js';
@@ -32,21 +31,15 @@ export const MODULES = [
   part('qr'),
   part('photo'),
   part('oracle'),
-  part('games'),
   part('weather'),
   part('agenda'),
-  part('budget'),
   part('album'),
-  part('priorities'),
   part('tableau'),
   part('creature'),
   part('planche'),
+  part('signature'),
   part('tirage'),
-  part('specimen'),
 ];
-
-/** Pages of the menu that are not modules (nothing to print, no controls, no preview). */
-export const PAGES = [{ id: 'about', label: 'Et plus encore', icon: 'heart' }];
 
 export const moduleById = (id) => MODULES.find((m) => m.id === id && !m.soon) ?? MODULES[0];
 

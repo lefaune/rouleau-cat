@@ -54,7 +54,7 @@ const FORTUNES = [
   'Tu vas bientôt recevoir une bonne nouvelle. Garde ce papier comme preuve.',
   'La patience est une vertu. L’impression thermique aussi : 25 secondes.',
   'Ne cherche pas la réponse. Imprime la question.',
-  'Un petit pas pour toi, un grand rouleau pour l’imprimante.',
+  'Un petit pas pour toi, un grand miaou pour l’imprimante.',
   'Fais confiance à ton intuition, sauf pour les mots de passe.',
   'Ce soir, une surprise t’attend. Sûrement dans le frigo.',
   'Ce que tu cherches est dans la dernière poche que tu vérifieras.',
