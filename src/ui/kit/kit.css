@@ -1,0 +1,127 @@
+/* Rouleau's design tokens, layout utilities, and the rc-* tags that need no script. */
+
+:root {
+  color-scheme: light;
+  --rc-space-3xs: 0.125rem;
+  --rc-space-2xs: 0.25rem;
+  --rc-space-xs: 0.5rem;
+  --rc-space-s: 0.75rem;
+  --rc-space-m: 1rem;
+  --rc-space-l: 1.5rem;
+  --rc-space-xl: 2rem;
+  --rc-space-2xl: 2.5rem;
+  --rc-space-3xl: 3rem;
+  --rc-font-size-xs: 0.75rem;
+  --rc-font-size-s: 0.875rem;
+  --rc-font-size-m: 1rem;
+  --rc-font-size-l: 1.25rem;
+  --rc-font-size-xl: 1.625rem;
+  --rc-font-size-2xl: 2rem;
+  --rc-font-weight-semibold: 700;
+  --rc-font-weight-bold: 700;
+  --rc-font-family-body: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --rc-font-family-heading: 'Archivo Black', var(--rc-font-family-body);
+  --rc-border-width-s: 1px;
+  --rc-border-width-m: 2px;
+  --rc-border-style: solid;
+  --rc-border-radius-m: 4px;
+  --rc-border-radius-pill: 999px;
+
+  --rc-color-page: oklch(96% 0.006 95);
+  --rc-color-surface-default: oklch(100% 0 0);
+  --rc-color-surface-border: oklch(82% 0.006 95);
+  --rc-color-field: oklch(100% 0 0);
+  --rc-color-line: oklch(22% 0.01 260);
+  --rc-color-text-normal: oklch(22% 0.01 260);
+  --rc-color-text-quiet: oklch(46% 0.01 260);
+  --rc-color-neutral-fill-quiet: oklch(91% 0.006 95);
+  --rc-color-brand-fill-quiet: oklch(91% 0.05 30);
+  --rc-color-brand-on-quiet: oklch(38% 0.13 30);
+  --rc-color-brand-fill-loud: oklch(53% 0.19 30);
+  --rc-color-brand-on-loud: oklch(100% 0 0);
+  --rc-color-focus: oklch(60% 0.18 255);
+  --rc-color-success: oklch(48% 0.13 150);
+  --rc-color-warning: oklch(55% 0.13 70);
+  --rc-color-danger: oklch(50% 0.19 25);
+}
+
+.rc-dark {
+  color-scheme: dark;
+  --rc-color-page: oklch(18% 0.008 260);
+  --rc-color-surface-default: oklch(23% 0.01 260);
+  --rc-color-surface-border: oklch(38% 0.01 260);
+  --rc-color-field: oklch(18% 0.008 260);
+  --rc-color-line: oklch(80% 0.006 95);
+  --rc-color-text-normal: oklch(94% 0.004 95);
+  --rc-color-text-quiet: oklch(74% 0.008 95);
+  --rc-color-neutral-fill-quiet: oklch(31% 0.01 260);
+  --rc-color-brand-fill-quiet: oklch(34% 0.07 30);
+  --rc-color-brand-on-quiet: oklch(90% 0.05 30);
+  --rc-color-focus: oklch(75% 0.14 255);
+  --rc-color-success: oklch(76% 0.15 150);
+  --rc-color-warning: oklch(80% 0.13 80);
+  --rc-color-danger: oklch(74% 0.14 25);
+}
+
+*, ::before, ::after { box-sizing: border-box; }
+
+body {
+  background: var(--rc-color-page);
+  color: var(--rc-color-text-normal);
+  font-family: var(--rc-font-family-body);
+  line-height: 1.5;
+}
+
+/* ---------- Layout ---------- */
+
+.rc-stack { display: flex; flex-direction: column; }
+.rc-cluster { display: flex; flex-wrap: wrap; align-items: center; }
+.rc-split { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.rc-gap-3xs { gap: var(--rc-space-3xs); }
+.rc-gap-2xs { gap: var(--rc-space-2xs); }
+.rc-gap-xs { gap: var(--rc-space-xs); }
+.rc-gap-s { gap: var(--rc-space-s); }
+.rc-gap-m { gap: var(--rc-space-m); }
+.rc-gap-l { gap: var(--rc-space-l); }
+.rc-gap-2xl { gap: var(--rc-space-2xl); }
+
+/* ---------- Text ---------- */
+
+.rc-heading-s, .rc-heading-m, .rc-heading-l { font-family: var(--rc-font-family-heading); font-weight: 400; line-height: 1.2; }
+.rc-heading-s { font-size: var(--rc-font-size-m); }
+.rc-heading-m { font-size: var(--rc-font-size-l); }
+.rc-heading-l { font-size: var(--rc-font-size-2xl); }
+.rc-body-s, .rc-caption-m { font-size: var(--rc-font-size-s); }
+.rc-color-text-quiet, .rc-caption-m { color: var(--rc-color-text-quiet); }
+
+/* ---------- Script-free tags ---------- */
+
+rc-tag, rc-badge {
+  display: inline-flex; align-items: center; padding: 0 var(--rc-space-xs);
+  border: var(--rc-border-width-s) solid var(--rc-color-surface-border); border-radius: var(--rc-border-radius-m);
+  font-size: var(--rc-font-size-xs); line-height: 1.8; white-space: nowrap;
+}
+
+rc-card {
+  display: flex; flex-direction: column; gap: var(--rc-space-m); padding: var(--rc-space-m);
+  border: var(--rc-border-width-s) solid var(--rc-color-surface-border); border-radius: var(--rc-border-radius-m);
+}
+
+rc-callout {
+  --accent: var(--rc-color-text-quiet);
+  display: flex; gap: var(--rc-space-xs); align-items: flex-start; padding: var(--rc-space-s);
+  border: var(--rc-border-width-m) solid var(--accent); border-radius: var(--rc-border-radius-m); font-size: var(--rc-font-size-s);
+}
+rc-callout[variant='success'] { --accent: var(--rc-color-success); }
+rc-callout[variant='warning'] { --accent: var(--rc-color-warning); }
+rc-callout[variant='danger'] { --accent: var(--rc-color-danger); }
+rc-callout > rc-icon { flex: none; margin-block-start: 0.25em; color: var(--accent); }
+
+rc-spinner {
+  display: inline-block; inline-size: 1em; block-size: 1em; border-radius: 50%;
+  border: 0.15em solid var(--rc-color-surface-border); border-block-start-color: var(--rc-color-brand-fill-loud);
+  animation: rc-spin 0.8s linear infinite;
+}
+rc-spinner[hidden] { display: none; }
+@keyframes rc-spin { to { rotate: 1turn; } }
+@media (prefers-reduced-motion: reduce) { rc-spinner { animation-duration: 3s; } }

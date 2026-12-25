@@ -117,22 +117,22 @@ export const layersControl = {
 
     function draw() {
       container.replaceChildren();
-      const bar = el('div', { class: 'wa-cluster wa-gap-xs' });
-      const addText = el('wa-button', { size: 's', appearance: 'outlined' }, [el('wa-icon', { slot: 'start', name: 'font' }), 'Texte']);
-      const addSticker = el('wa-button', { size: 's', appearance: 'outlined' }, [el('wa-icon', { slot: 'start', name: 'face-smile' }), 'Sticker']);
+      const bar = el('div', { class: 'rc-cluster rc-gap-xs' });
+      const addText = el('rc-button', { size: 's', appearance: 'outlined' }, [el('rc-icon', { slot: 'start', name: 'font' }), 'Texte']);
+      const addSticker = el('rc-button', { size: 's', appearance: 'outlined' }, [el('rc-icon', { slot: 'start', name: 'face-smile' }), 'Sticker']);
       addText.addEventListener('click', () => add({ type: 'text', text: 'Texte', font: 'atkinson', bold: true, size: 36, bg: 'none', align: 'center' }));
       addSticker.addEventListener('click', () => pickSticker().then((icon) => icon && add({ type: 'sticker', icon, size: 96 })));
       bar.append(addText, addSticker);
       container.append(bar);
 
       if (!layers.length) {
-        container.append(el('p', { class: 'wa-body-s wa-color-text-quiet' }, ['Ajoute du texte ou un sticker, puis déplace-le sur le ticket.']));
+        container.append(el('p', { class: 'rc-body-s rc-color-text-quiet' }, ['Ajoute du texte ou un sticker, puis déplace-le sur le ticket.']));
         return;
       }
-      const list = el('div', { class: 'wa-cluster wa-gap-xs' });
+      const list = el('div', { class: 'rc-cluster rc-gap-xs' });
       for (const l of layers) {
-        const pick = el('wa-button', { size: 's', appearance: l.id === studio.selectedId ? 'accent' : 'outlined' });
-        if (l.type === 'sticker') pick.append(el('wa-icon', { slot: 'start', name: l.icon }));
+        const pick = el('rc-button', { size: 's', appearance: l.id === studio.selectedId ? 'accent' : 'outlined' });
+        if (l.type === 'sticker') pick.append(el('rc-icon', { slot: 'start', name: l.icon }));
         pick.append(labelOf(l));
         pick.addEventListener('click', () => select(l.id));
         list.append(pick);
@@ -141,7 +141,7 @@ export const layersControl = {
 
       const layer = layers.find((l) => l.id === studio.selectedId);
       if (!layer) return;
-      const host = el('div', { class: 'wa-stack wa-gap-m layer-fields' });
+      const host = el('div', { class: 'rc-stack rc-gap-m layer-fields' });
       container.append(host);
       renderControls(host, fieldsFor(layer), layer, () => changed(), () => draw());
     }

@@ -73,7 +73,7 @@ export default {
     blocks.push(text(clean(album.title), { ...TYPE.title, size: 30, align: 'center' }), space(4), text(clean(album.artist), { ...TYPE.strong, align: 'center' }));
     if (album.composers) blocks.push(text(clean(album.composers), { ...TYPE.body, align: 'center' }));
     if (credit) blocks.push(space(2), text(clean(credit), { ...TYPE.caption, align: 'center' }));
-    if (v.qr) blocks.push(space(6), qrBlock(url), text(url.replace('https://', ''), { ...TYPE.caption, align: 'center' }));
+    if (v.qr) blocks.push(space(6), qrBlock(url), text('orph.ee', { ...TYPE.caption, align: 'center' }));
     return blocks;
   },
 };

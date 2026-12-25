@@ -1,21 +1,20 @@
 {
   "name": "rouleau",
   "version": "0.1.0",
-  "description": "Ticket generator for the Phomemo T02 thermal printer",
+  "description": "Ticket generator for Bluetooth thermal printers (cat printers, Phomemo T02)",
   "scripts": {
     "dev": "netlify dev",
     "dev:vite": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test tests/*.test.js",
-    "skills": "npx skills add ./node_modules/@awesome.me/webawesome-pro/dist/skills/webawesome && npx skills add ./node_modules/@awesome.me/webawesome-pro/dist/skills/webawesome-design"
+    "test": "node --test tests/*.test.js"
   },
   "license": "MIT",
   "devDependencies": {
+    "@fortawesome/fontawesome-free": "^7.3.1",
     "vite": "^8.3.5"
   },
   "dependencies": {
-    "@awesome.me/webawesome-pro": "^3.14.0",
     "@fontsource/archivo-black": "^5.3.0",
     "@fontsource/atkinson-hyperlegible": "^5.3.0",
     "@fontsource/barlow-condensed": "^5.3.0",
