@@ -14,9 +14,11 @@ sheet.replaceSync(shadowCss);
 
 class Base extends HTMLElement {
   static html = '';
+  /** Focusing the host focuses the native control inside. Off when the host itself takes the focus. */
+  static delegatesFocus = true;
   constructor() {
     super();
-    const root = this.attachShadow({ mode: 'open', delegatesFocus: true });
+    const root = this.attachShadow({ mode: 'open', delegatesFocus: this.constructor.delegatesFocus });
     root.adoptedStyleSheets = [sheet];
     root.innerHTML = this.constructor.html;
   }
@@ -276,6 +278,7 @@ class CheckboxGroup extends Field {
 }
 
 class Radio extends Base {
+  static delegatesFocus = false;
   constructor() {
     super();
     this.shadowRoot.innerHTML = '<slot></slot>';
