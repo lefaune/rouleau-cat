@@ -63,9 +63,8 @@ export default {
       space(4),
       ...d.artists.map((a) => text(`• ${a}`, TYPE.body)),
       space(4),
-      text(clean(d.mood), TYPE.caption),
       rule({ style: 'dotted', thickness: 2, margin: 6 }),
-      text(clean(d.prompt), { ...TYPE.mono, size: 22 }),
+      text(clean(d.prompt), TYPE.body),
     ];
 
     if (v.qr) {

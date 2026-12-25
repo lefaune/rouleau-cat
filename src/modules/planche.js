@@ -34,7 +34,7 @@ export default {
     const today = new Date();
     const i = pickDaily(PLANTS, today, v.shift);
     const [name, latin, family, kind, note] = PLANTS[i];
-    const plate = (dayNumber(today) + (Number(v.shift) || 0)) % 999;
+    const plate = (dayNumber(today) + (Number(v.shift) || 0)) % 120;
     const rand = prng(plate * 7919 + i);
     return [
       ...header('Planche botanique'),
