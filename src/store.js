@@ -11,6 +11,7 @@ const HEADERS = { 'X-Miaouleau': '1', 'Content-Type': 'application/json' };
 
 let user = null;
 let prefix = 'miaouleau:';
+let loaded = false; // never push before the server's copy was read: a stale cache would overwrite it
 let state = 'local'; // 'local' | 'synced' | 'saving' | 'error'
 const listeners = new Set();
 
@@ -41,6 +42,7 @@ let timer = null;
 let pushing = Promise.resolve();
 function schedulePush() {
   if (!user) return;
+  if (!loaded) return setState('error');
   setState('saving');
   clearTimeout(timer);
   timer = setTimeout(() => {
@@ -70,6 +72,7 @@ export const store = {
       user = me.user;
       prefix = `miaouleau:${user}:`;
       const { settings } = await getJson('settings.php');
+      loaded = true;
       const remote = settings && typeof settings === 'object' ? settings : {};
       if (Object.keys(remote).length) {
         for (const [k, v] of Object.entries(remote)) localStorage.setItem(keyOf(k), JSON.stringify(v));

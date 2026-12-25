@@ -13,11 +13,13 @@ What the PHP does:
 
 ## 1. Install My Webapp
 
-In the YunoHost admin: *Applications → Install → My Webapp*.
+In the YunoHost admin: *Applications → Install → My Webapp* (the package needs YunoHost 12.1.40 or newer). Three answers matter, because their defaults do not suit Miaouleau:
 
-- Domain and path: for example `miaou.example.org` and `/`. **HTTPS is required**: Web Bluetooth only works on a secure origin.
-- Choose PHP as the language (PHP 8 or newer).
-- Access: leave it on **a group of users** (not *visitors*), so that only signed-in people reach the app. Add the people who may use it. `settings.php` refuses anyone who is not signed in.
+- **PHP version**: pick 8.2 or newer. The default is *none*: without PHP there are no accounts, and the `.php` files would be served as plain text.
+- **Access**: choose the group of people who may use it, for example *all_users*. The default is *visitors*, which opens the site to everyone.
+- **SFTP**: keep it on and choose a password.
+
+The domain needs a valid HTTPS certificate: Web Bluetooth only works on a secure origin.
 
 ## 2. Build the site (on your PC, PowerShell 7)
 
@@ -31,37 +33,29 @@ The site is in `dist\`, with `dist\api\` inside it.
 
 ## 3. Upload it
 
-My Webapp has an SFTP account (*Applications → My Webapp → Manage*, or `yunohost app info my_webapp`). Send the **content** of `dist\` to the app's folder, for example with WinSCP or:
+With FileZilla or WinSCP, over **SFTP**: host = the domain, user = the app id (`my_webapp`, or `my_webapp__2` for a second install), the password chosen above, port 22 unless you changed the SSH port.
 
-```powershell
-scp -r dist\* USER@miaou.example.org:/var/www/my_webapp/
-```
+Send the **content** of `dist\` into the **`www`** folder, replacing the `index.html` that is already there.
 
-(`USER` and the folder are the ones My Webapp shows you.)
+## 4. The settings folder
 
-## 4. Make the settings folder writable
+Nothing to do in principle: PHP runs as the app's user, which owns `www`, so `www/data` is created at the first save. Each file in it begins with a line of PHP that stops it from being read over the web. That protection needs PHP to be on.
 
-Settings go in a `data` folder next to `index.html`. Each file begins with a line of PHP that stops it from being read, so a visitor who guessed its address would see nothing. The folder must be writable by the app's user:
-
-```bash
-sudo mkdir -p /var/www/my_webapp/data
-sudo chown my_webapp:www-data /var/www/my_webapp/data
-sudo chmod 750 /var/www/my_webapp/data
-```
-
-To keep the data elsewhere, copy `api/config.sample.php` to `api/config.php` and set `data_dir`. Do not set `dev_user` on a real server.
+To keep the data outside the public folder, copy `api/config.sample.php` to `api/config.php` and set `data_dir` to a folder the app's user can write to. Do not set `dev_user` on a real server.
 
 ## 5. Check
 
 1. Open the site while signed in to the YunoHost portal. The top right should say `your-login · enregistré`.
-2. Change a setting (for example *Intensité*), reload from another browser signed in as the same person: the setting is there.
+2. Change a setting (for example *Intensité*), then open the site in another browser as the same person: the setting is there.
 3. Another account sees its own settings, not yours.
 
-If the top right says `sans compte · ce navigateur`, the PHP does not see the user. Check that the app is not open to *visitors*, and that `$_SERVER['HTTP_YNH_USER']` is set (older YunoHost versions set `REMOTE_USER`, which `api/_lib.php` also reads).
+If the top right says `sans compte · ce navigateur`, PHP is off or does not receive the user: check the PHP version and the access group. If it says `non enregistré`, the settings could not be read or saved: check that `www` belongs to the app's user.
+
+These steps follow the package's own files; they have not been run on a real server yet.
 
 ## Updating
 
-Run `npm run build` again and upload `dist\` over the same folder. The `data` folder is not in `dist`, so settings are kept.
+Run `npm run build` again and upload the content of `dist\` into `www` again. The `data` folder is not in `dist`, so settings are kept.
 
 ## Printing
 

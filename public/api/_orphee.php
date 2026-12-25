@@ -11,8 +11,9 @@ if (basename($_SERVER['SCRIPT_NAME'] ?? '') === '_orphee.php') {
 function orphee_hash(string $s): int
 {
     $h = 0x811c9dc5;
-    foreach (mb_str_split($s, 1, 'UTF-8') as $ch) {
-        $h ^= mb_ord($ch, 'UTF-8');
+    // iconv rather than mbstring, which is not always installed.
+    foreach (unpack('N*', (string) @iconv('UTF-8', 'UCS-4BE', $s)) ?: [] as $code) {
+        $h ^= $code;
         $h = ($h * 0x01000193) & 0xFFFFFFFF;
     }
     return $h;
