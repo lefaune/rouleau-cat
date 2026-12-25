@@ -36,6 +36,10 @@ export const MODULES = [
   part('weather'),
   part('agenda'),
   part('priorities'),
+  part('tableau'),
+  part('creature'),
+  part('planche'),
+  part('tirage'),
   part('specimen'),
 ];
 
