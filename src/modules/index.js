@@ -44,6 +44,7 @@ export const MODULES = [
   part('games'),
   part('weather'),
   part('agenda'),
+  part('budget'),
   part('priorities'),
   part('quote'),
   part('specimen'),
