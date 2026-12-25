@@ -38,6 +38,10 @@ export const MODULES = [
   part('budget'),
   part('album'),
   part('priorities'),
+  part('tableau'),
+  part('creature'),
+  part('planche'),
+  part('tirage'),
   part('specimen'),
 ];
 
