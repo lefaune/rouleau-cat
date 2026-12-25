@@ -5,7 +5,7 @@
 import { row, rule, space, text } from '../engine/blocks.js';
 import { TYPE } from '../fonts.js';
 import { clean, header } from './brick.js';
-import { budgetPoint, euros, monthLabel, parseCharges, shortMonth } from './budget-parse.js';
+import { budgetPoint, euros, monthLabel, parseCharges } from './budget-parse.js';
 import { fontsReady } from './morning-draw.js';
 
 /** Invented figures, shown while nothing is pasted. */
@@ -71,7 +71,7 @@ export default {
 
     if (ending.length) {
       blocks.push(space(10), text('Bientôt terminées', { ...TYPE.strong, transform: 'uppercase' }), space(2));
-      for (const c of ending) blocks.push(row(clean(c.name), `${shortMonth(c.end)} · ${money(c)}`, { ...TYPE.body, leader: '.' }));
+      for (const c of ending) blocks.push(row(clean(c.name), money(c), { ...TYPE.body, leader: '.' }), text(`jusqu'en ${monthLabel(c.end)}`, TYPE.caption));
       blocks.push(space(2), text(`Libère ${euros(freed)} par mois.`, TYPE.caption));
     }
     return blocks;
