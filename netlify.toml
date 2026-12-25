@@ -20,7 +20,7 @@
   status = 200
   force = true
 
-# Security headers. A Content-Security-Policy is still to do: it has to allow Open-Meteo.
+# Security headers. A Content-Security-Policy is still to do: it has to allow Open-Meteo and Wikipédia.
 [[headers]]
   for = "/*"
   [headers.values]

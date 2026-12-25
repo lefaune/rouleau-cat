@@ -29,7 +29,8 @@
 
 The owner dropped these modules of the original project: quote, focus, workout (Hevy), Basecamp ideas, Vinted parcel, moving box, furniture label, badges, GitHub / Jira.
 
-Budget brick (`budget.js`, pure parsing in `budget-parse.js`): reads tables pasted from a spreadsheet, nothing fetched, text stays in localStorage.
 ## Added
 
+- Budget brick (`budget.js`, pure parsing in `budget-parse.js`): reads tables pasted from a spreadsheet, nothing fetched, text stays in localStorage.
 - Album of the day (`src/orphee/core.js`): orph.ee's public `app-catalogue.json` and a Deezer cover are fetched server-side by `/api/orphee` (Netlify function, Vite middleware in dev), because orph.ee sends no CORS headers. Never read orph.ee's private data files.
+- Daily tickets: painting (`tableau.js`) and creature (`creature.js`) read Wikipédia from the browser (`services/wiki.js`); botanical plate (`planche.js`) and Midjourney draw (`tirage.js`) use no network.

@@ -4,7 +4,7 @@ A small web app that generates things to print on a Bluetooth thermal printer wi
 
 Fork of [clawfire/rouleau](https://github.com/clawfire/rouleau) by Thibault Milan (MIT). It drops the paid Web Awesome Pro dependency, adds the cat printer driver and keeps fewer modules.
 
-Built with vanilla JS, [Vite](https://vite.dev) and a handful of in-house components (`src/ui/kit`). Fonts and icons are bundled: no account, no tracking, no CDN. Weather comes from Open-Meteo; calendar calls go through a rewrite because Google sends no CORS headers.
+Built with vanilla JS, [Vite](https://vite.dev) and a handful of in-house components (`src/ui/kit`). Fonts and icons are bundled: no account, no tracking, no CDN. Weather comes from Open-Meteo, some daily tickets from Wikipédia and orph.ee; calendar calls go through a rewrite because Google sends no CORS headers.
 
 ## Quick start
 
@@ -133,6 +133,10 @@ Stickers for a bullet journal, drawn on **the grid of your notebook** (*Pas de l
 - **Journée**: big date, three priorities with drawn checkboxes, then ruled lines with a dot where the bullet goes (rapid logging).
 - **Légende**: the key to your bullets (task, event, note, done, migrated, scheduled, priority), with your own words if you want.
 - *Date de référence* picks the month, week or day (empty = today).
+
+### Tickets du jour
+
+Point budget (tables pasted from a spreadsheet, kept in the browser), album of the day ([orph.ee](https://orph.ee), through the `/api/orphee` relay), painting and creature of the day (Wikipédia), botanical plate and Midjourney prompt (no network). All but the Midjourney prompt can be stacked in the morning ticket.
 
 ### Spécimen de fonts
 

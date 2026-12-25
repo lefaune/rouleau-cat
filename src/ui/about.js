@@ -69,6 +69,7 @@ export function renderAbout(container) {
         el('ul', { class: 'rc-stack rc-gap-xs about-list' }, [
           el('li', {}, ['Il n’y a pas de serveur Rouleau. Tes réglages, tes adresses d’agenda et tes photos restent dans ce navigateur.']),
           el('li', {}, ['La météo interroge ', link('https://open-meteo.com', 'Open-Meteo'), ' avec la ville saisie ou ta position.']),
+          el('li', {}, ['Le tableau et la créature du jour interrogent Wikipédia. L’album du jour interroge orph.ee par un relais.']),
           el('li', {}, ['Ton agenda passe par un relais de l’hébergeur (Netlify), faute de pouvoir être appelé directement depuis une page web.']),
         ]),
       ),
