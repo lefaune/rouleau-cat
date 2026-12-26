@@ -73,12 +73,17 @@ store.onChange(({ user, state: sync }) => {
   const chip = $('#user-chip');
   if (!user) {
     chip.textContent = 'mode local · ce navigateur';
-    chip.removeAttribute('href');
     return;
   }
   chip.textContent = `${user} · ${{ synced: 'enregistré', saving: 'enregistrement…', error: 'non enregistré', expired: 'session expirée, rechargez' }[sync] ?? ''}`;
   chip.dataset.sync = sync;
 });
+
+// A visible way in: an administrator must find where accounts are created.
+if (store.user) {
+  $('#account-link').textContent = store.user.admin ? 'Comptes' : 'Mon compte';
+  $('#account-link').hidden = false;
+}
 
 let home = null;
 

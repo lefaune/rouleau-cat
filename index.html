@@ -12,7 +12,8 @@
     <header class="app-header">
       <a class="brand-name" href="#" aria-label="Miaouleau, accueil"><img src="/src/assets/icon.svg" alt="" width="36" height="36" />miaouleau</a>
       <div class="rc-cluster rc-gap-s">
-        <a id="user-chip" class="user-chip" href="#compte"></a>
+        <span id="user-chip" class="user-chip" role="status"></span>
+        <a id="account-link" class="account-link" href="#compte" hidden></a>
         <div class="rc-cluster rc-gap-xs" id="print-actions" hidden>
           <rc-button id="btn-png" appearance="outlined" size="s">
             <rc-icon slot="start" name="download"></rc-icon>

@@ -56,7 +56,7 @@ Seule une personne ayant accès aux fichiers du serveur peut lire ce code. Le fi
 
 ## 6. Ajouter d'autres personnes
 
-Cliquez sur votre nom en haut à droite, puis **Gérer les comptes**. Vous pouvez créer un compte, donner un nouveau mot de passe, désactiver ou supprimer. Il n'y a pas d'inscription libre. Chaque personne a ses propres réglages et peut changer son mot de passe.
+Une fois connecté, cliquez sur le bouton **Comptes** en haut de la page. Vous pouvez créer un compte, donner un nouveau mot de passe, désactiver ou supprimer. Il n'y a pas d'inscription libre. Chaque personne a ses propres réglages et peut changer son mot de passe.
 
 ## Mettre à jour
 

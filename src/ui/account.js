@@ -69,6 +69,7 @@ export function showSignIn(container, mode) {
       await api('session', { action: 'login', ...v });
       location.reload();
     }),
+    el('p', {}, ['Pas encore de compte ? L’administrateur les crée : une fois connecté, bouton « Comptes » en haut de la page.']),
   );
 }
 
@@ -83,6 +84,7 @@ export function showAccount(container, user, signOut) {
     ]),
     el('div', { class: 'account-actions' }, [button('Se déconnecter', () => signOut().catch((err) => (status.textContent = err.message)))]),
     status,
+    ...(user.admin ? [adminSection(user)] : []),
     el('section', {}, [
       el('h2', { class: 'rc-heading-m' }, ['Changer mon mot de passe']),
       form(
@@ -99,7 +101,6 @@ export function showAccount(container, user, signOut) {
       ),
     ]),
   );
-  if (user.admin) container.append(adminSection(user));
 }
 
 function adminSection(me) {
@@ -154,10 +155,7 @@ function adminSection(me) {
   refresh();
 
   return el('section', {}, [
-    el('h2', { class: 'rc-heading-m' }, ['Gérer les comptes']),
-    list,
-    message,
-    el('h3', { class: 'rc-heading-s' }, ['Ajouter une personne']),
+    el('h2', { class: 'rc-heading-m' }, ['Créer un compte']),
     form(
       [loginInput({ autocomplete: 'off' }), newPassword('Mot de passe provisoire (10 caractères minimum)'), el('label', { class: 'account-check' }, [el('input', { type: 'checkbox', name: 'admin' }), 'Administrateur'])],
       'Créer le compte',
@@ -167,5 +165,8 @@ function adminSection(me) {
         return 'Compte créé. La personne pourra changer son mot de passe après connexion.';
       },
     ),
+    el('h2', { class: 'rc-heading-m' }, ['Comptes existants']),
+    list,
+    message,
   ]);
 }
