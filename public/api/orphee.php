@@ -6,12 +6,13 @@ declare(strict_types=1);
 require __DIR__ . '/_lib.php';
 require __DIR__ . '/_orphee.php';
 
-require_user();
+$user = require_user();
 $seed = (string) ($_GET['seed'] ?? '');
 if ($seed === '' || strlen($seed) > 64) {
     send(['error' => ['code' => 'bad-request', 'message' => 'Tirage invalide.']], 400);
 }
 
+count_relay($user);
 $res = orphee_get('https://orph.ee/app-catalogue.json', 8 * 1024 * 1024);
 if ($res === null) {
     send(['error' => ['code' => 'network', 'message' => 'orph.ee ne répond pas.']], 502);
@@ -28,7 +29,7 @@ if ($album === null) {
 $cover = null;
 $coverUrl = (string) ($album['cover'] ?? '');
 if ($coverUrl !== '' && orphee_is_cover_url($coverUrl)) {
-    $img = orphee_get($coverUrl, 1024 * 1024);
+    $img = orphee_get($coverUrl, 1024 * 1024, 0);
     if ($img !== null && $img['status'] === 200 && preg_match('#^image/(jpeg|png|webp)#', $img['type']) === 1) {
         $cover = 'data:' . explode(';', $img['type'])[0] . ';base64,' . base64_encode($img['body']);
     }

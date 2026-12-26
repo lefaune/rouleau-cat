@@ -53,6 +53,28 @@ body {
   color: var(--rc-color-text-quiet);
 }
 
+.account-link {
+  padding: var(--rc-space-2xs) var(--rc-space-s);
+  border: var(--rc-border-width-m) solid var(--rc-color-line);
+  font-size: var(--rc-font-size-s);
+  font-weight: var(--rc-font-weight-bold);
+  color: inherit;
+  text-decoration: none;
+}
+
+.account-link:hover {
+  background: var(--rc-color-neutral-fill-quiet);
+}
+
+.account-link:focus-visible {
+  outline: 3px solid var(--rc-color-focus);
+  outline-offset: 2px;
+}
+
+.account-link[hidden] {
+  display: none;
+}
+
 .user-chip[data-sync='error'] {
   color: var(--rc-color-danger);
 }
@@ -170,6 +192,10 @@ main {
 .account :is(input, button):focus-visible {
   outline: 3px solid var(--rc-color-focus);
   outline-offset: 2px;
+}
+
+.account h1:focus {
+  outline: none;
 }
 
 .account-message:empty {

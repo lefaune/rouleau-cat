@@ -53,10 +53,31 @@ const licencesFile = {
   },
 };
 
+/**
+ * Content Security Policy of the built page: only our own scripts run, even if some text ever got through as markup.
+ * Built page only: the dev server needs inline scripts. connect-src stays open to https because an agenda can be on
+ * any host that allows it. YunoHost's nginx already sends the anti-framing header, which a <meta> cannot.
+ */
+const CSP = [
+  "default-src 'none'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self' data:",
+  "img-src 'self' data: blob: https://upload.wikimedia.org",
+  "connect-src 'self' https:",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join('; ');
+const cspMeta = {
+  name: 'miaouleau-csp',
+  apply: 'build',
+  transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' }],
+};
+
 // Relative base so the build works from any sub-path (GitHub Pages, YunoHost My Webapp, a USB stick…).
 export default defineConfig({
   base: './',
-  plugins: [orpheeDev, licencesFile],
+  plugins: [orpheeDev, licencesFile, cspMeta],
   build: {
     target: 'es2022',
   },

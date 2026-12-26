@@ -1,7 +1,7 @@
 <?php
-// Accounts. There is no open sign-up: the administrator creates every account.
+// Accounts: one's own password, and management by an administrator. Open sign-up is in signup.php.
 // POST { action: "password", current, password }            anyone, for themselves
-// GET  → { users: [{ login, admin, disabled, created }] }    administrator, like all the actions below
+// GET  → { users: [{ login, admin, disabled, created, signup }] }    administrator, like all the actions below
 // POST { action: "create", login, password, admin }
 // POST { action: "reset", login, password } | { action: "disable" | "enable" | "delete", login }
 declare(strict_types=1);
@@ -11,7 +11,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
     require_admin();
     $list = [];
     foreach (users() as $login => $u) {
-        $list[] = ['login' => (string) $login, 'admin' => $u['admin'], 'disabled' => $u['disabled'], 'created' => $u['created']];
+        $list[] = ['login' => (string) $login, 'admin' => $u['admin'], 'disabled' => $u['disabled'], 'created' => $u['created'], 'signup' => $u['signup'] ?? false];
     }
     send(['users' => $list]);
 }

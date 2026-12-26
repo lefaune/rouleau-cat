@@ -60,13 +60,13 @@ export const store = {
     return user;
   },
 
-  /** @returns {Promise<'ready'|'signin'|'setup'|'down'>} */
+  /** @returns {Promise<'ready'|'signin'|'signin-only'|'setup'|'down'>} */
   async init() {
     if (LOCAL) return 'ready';
     try {
       const session = await api('session');
       if (session.setup) return 'setup';
-      if (!session.user) return 'signin';
+      if (!session.user) return session.signup ? 'signin' : 'signin-only';
       const { settings } = await api('settings');
       user = session.user;
       prefix = `miaouleau:${user.login}:`;
