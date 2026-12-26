@@ -1,8 +1,9 @@
 /**
- * Sign-in, creation of the first administrator, and the account page (password, sign-out, management of the
+ * Sign-in, open sign-up, creation of the first administrator, and the account page (password, sign-out, management of the
  * accounts for an administrator). Native inputs, not rc-*: password managers do not look into shadow roots.
  */
 import { api } from '../services/api.js';
+import { solveCaptcha } from '../services/captcha.js';
 
 const el = (tag, attrs = {}, children = []) => {
   const node = document.createElement(tag);
@@ -44,7 +45,66 @@ function form(fields, label, submit) {
   return f;
 }
 
-/** @param {'signin'|'setup'|'down'} mode */
+/**
+ * « Je ne suis pas un robot »: one native checkbox, nothing to read, hear or solve. Ticking it starts the
+ * computation; `answer()` waits for it, and starts over when the last answer was already sent.
+ */
+function captcha() {
+  const status = el('p', { class: 'account-message', role: 'status' });
+  const box = el('input', { type: 'checkbox', name: 'human', required: true, 'aria-describedby': 'captcha-hint' });
+  const FRESH = 10 * 60e3; // the server accepts an answer for 15 minutes
+  let current = null;
+  const start = () => {
+    status.textContent = 'Vérification en cours, quelques secondes…';
+    const run = { at: Date.now() };
+    run.answer = (async () => solveCaptcha(await api('signup')))();
+    run.answer.then(
+      () => current === run && (status.textContent = 'Vérification réussie.'),
+      () => {
+        if (current !== run) return;
+        current = null;
+        status.textContent = 'La vérification n’a pas abouti. Elle recommencera à l’envoi du formulaire.';
+      },
+    );
+    current = run;
+    return run;
+  };
+  box.addEventListener('change', () => box.checked && !current && start());
+  return {
+    fields: [
+      el('label', { class: 'account-check' }, [box, 'Je ne suis pas un robot']),
+      el('p', { id: 'captcha-hint', class: 'rc-body-s' }, ['Votre appareil fait un petit calcul. Vous n’avez rien à lire, à écouter ni à recopier.']),
+      status,
+    ],
+    answer: () => (current && Date.now() - current.at < FRESH ? current : start()).answer,
+    used() {
+      current = null;
+      status.textContent = '';
+    },
+  };
+}
+
+function showSignUp(container, back) {
+  const heading = el('h1', { class: 'rc-heading-l', tabindex: '-1' }, ['Créer un compte']);
+  const check = captcha();
+  container.replaceChildren(
+    heading,
+    form([loginInput({ minlength: 2 }), newPassword(), ...check.fields], 'Créer mon compte', async ({ login, password }) => {
+      const answer = await check.answer();
+      try {
+        await api('signup', { login, password, captcha: answer });
+      } finally {
+        check.used();
+      }
+      location.reload();
+    }),
+    el('p', {}, ['Notez bien votre mot de passe : Miaouleau ne demande pas d’adresse e-mail, et seul l’administrateur peut vous en donner un nouveau.']),
+    el('div', { class: 'account-actions' }, [button('J’ai déjà un compte', back)]),
+  );
+  heading.focus();
+}
+
+/** @param {'signin'|'signin-only'|'setup'|'down'} mode */
 export function showSignIn(container, mode) {
   container.hidden = false;
   const title = (t) => el('h1', { class: 'rc-heading-l' }, [t]);
@@ -69,7 +129,12 @@ export function showSignIn(container, mode) {
       await api('session', { action: 'login', ...v });
       location.reload();
     }),
-    el('p', {}, ['Pas encore de compte ? L’administrateur les crée : une fois connecté, bouton « Comptes » en haut de la page.']),
+    mode === 'signin'
+      ? el('section', {}, [
+          el('h2', { class: 'rc-heading-m' }, ['Pas encore de compte ?']),
+          el('div', { class: 'account-actions' }, [button('Créer un compte', () => showSignUp(container, () => showSignIn(container, mode)))]),
+        ])
+      : el('p', {}, ['Pas encore de compte ? L’administrateur les crée : une fois connecté, bouton « Comptes » en haut de la page.']),
   );
 }
 
@@ -121,7 +186,7 @@ function adminSection(me) {
   };
 
   const row = (u) => {
-    const kind = [u.admin && 'administrateur', u.disabled && 'désactivé', u.login === me.login && 'vous'].filter(Boolean).join(', ');
+    const kind = [u.admin && 'administrateur', u.signup && 'inscription libre', u.disabled && 'désactivé', u.login === me.login && 'vous'].filter(Boolean).join(', ');
     const line = el('div', { class: 'account-row' }, [el('span', {}, [el('strong', {}, [u.login]), kind ? ` · ${kind}` : ''])]);
     if (u.login === me.login) return line;
     line.append(

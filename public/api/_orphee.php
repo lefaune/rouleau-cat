@@ -28,7 +28,7 @@ function orphee_usable(mixed $albums): array
     return array_values(array_filter($albums, static fn ($a) => is_array($a)
         && is_string($a['title'] ?? null) && $a['title'] !== ''
         && is_string($a['artist'] ?? null) && $a['artist'] !== ''
-        && is_string($a['slug'] ?? null) && preg_match('/^[a-zA-Z0-9_-]+$/', $a['slug']) === 1));
+        && is_string($a['slug'] ?? null) && preg_match('/^[a-zA-Z0-9_-]+$/D', $a['slug']) === 1));
 }
 
 function orphee_pick(mixed $albums, string $seed): ?array
@@ -48,10 +48,10 @@ function orphee_is_cover_url(string $raw): bool
     return $host === 'dzcdn.net' || str_ends_with($host, '.dzcdn.net');
 }
 
-/** GET a URL, at most $max bytes; null on any failure. */
-function orphee_get(string $url, int $max): ?array
+/** GET a URL, at most $max bytes; null on any failure. No redirects for a cover: they could lead off the allowed host. */
+function orphee_get(string $url, int $max, int $redirects = 3): ?array
 {
-    $ctx = stream_context_create(['http' => ['timeout' => 8, 'follow_location' => 1, 'max_redirects' => 3, 'ignore_errors' => true]]);
+    $ctx = stream_context_create(['http' => ['timeout' => 8, 'follow_location' => $redirects > 0 ? 1 : 0, 'max_redirects' => $redirects + 1, 'ignore_errors' => true]]);
     $body = @file_get_contents($url, false, $ctx, 0, $max + 1);
     if ($body === false || strlen($body) > $max) {
         return null;

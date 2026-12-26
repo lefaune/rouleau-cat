@@ -13,7 +13,7 @@ export class CalendarError extends Error {}
 
 const MAX_OCCURRENCES = 20000; // safety net for very old daily recurrences
 
-/** The URL we actually fetch (webcal:// → https://, Google via the dev proxy). */
+/** What we actually fetch, as [url, options]: webcal:// → https://, Google via the dev proxy or our server. */
 function resolveUrl(raw) {
   let url;
   try {
@@ -22,31 +22,34 @@ function resolveUrl(raw) {
     throw new CalendarError('Adresse iCal invalide.');
   }
   if (url.hostname === 'calendar.google.com') {
-    if (import.meta.env.DEV) return `/gcal${url.pathname}${url.search}`;
-    return new URL(`api/gcal.php?path=${encodeURIComponent(url.pathname)}`, document.baseURI).href;
+    if (import.meta.env.DEV) return [`/gcal${url.pathname}${url.search}`];
+    // The path is the secret: in the body, so that no server log keeps it.
+    const headers = { 'Content-Type': 'application/json', 'X-Miaouleau': '1' };
+    return [new URL('api/gcal.php', document.baseURI).href, { method: 'POST', headers, body: JSON.stringify({ path: url.pathname }) }];
   }
-  return url.href;
+  return [url.href];
 }
 
 const FEED_TTL = 5 * 60e3; // a feed is downloaded once per 5 minutes, not once per keystroke
-const feeds = new Map(); // url → { at, promise }
+const feeds = new Map(); // url and body → { at, promise }
 
 async function fetchFeed(raw) {
-  const url = resolveUrl(raw);
-  const hit = feeds.get(url);
+  const [url, options] = resolveUrl(raw);
+  const key = url + (options?.body ?? '');
+  const hit = feeds.get(key);
   if (hit && Date.now() - hit.at < FEED_TTL) return hit.promise;
   const promise = (async () => {
     let res;
     try {
-      res = await fetch(url);
+      res = await fetch(url, options);
     } catch {
       throw new CalendarError('Agenda injoignable (réseau ou CORS). Connectez-vous, ou lancez `npm run dev` pour passer par le proxy.');
     }
     if (!res.ok) throw new CalendarError(`L'agenda a répondu ${res.status}. Vérifie l'adresse secrète.`);
     return res.text();
   })();
-  feeds.set(url, { at: Date.now(), promise });
-  promise.catch(() => feeds.delete(url));
+  feeds.set(key, { at: Date.now(), promise });
+  promise.catch(() => feeds.delete(key));
   return promise;
 }
 

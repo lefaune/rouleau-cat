@@ -5,6 +5,7 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, wri
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { solveCaptcha } from '../src/services/captcha.js';
 
 const skip = spawnSync('php', ['-v']).status !== 0 && 'php is not installed';
 const PORT = 20000 + (process.pid % 20000);
@@ -46,7 +47,7 @@ test('accounts', { skip }, async (t) => {
   const codeFile = join(root, 'api/code-installation.php');
 
   await t.test('the first administrator needs the code written on the server, once', async () => {
-    assert.deepEqual((await admin('session')).data, { user: null, setup: true });
+    assert.deepEqual((await admin('session')).data, { user: null, setup: true, signup: true });
     const code = readFileSync(codeFile, 'utf8').match(/CODE : (\S+)/)[1];
     const web = await fetch(`${BASE}/code-installation.php`);
     assert.equal(web.status, 404);
@@ -59,7 +60,7 @@ test('accounts', { skip }, async (t) => {
     assert.match(ok.set, /SameSite=Strict/i);
     assert.equal(existsSync(codeFile), false);
     assert.equal((await client()('session', { action: 'setup', code, login: 'pirate', password: PASS })).status, 409);
-    assert.deepEqual((await admin('session')).data, { user: { login: 'chef', admin: true }, setup: false });
+    assert.deepEqual((await admin('session')).data, { user: { login: 'chef', admin: true }, setup: false, signup: true });
   });
 
   const lea = client();
@@ -73,6 +74,9 @@ test('accounts', { skip }, async (t) => {
     assert.equal((await admin('users', { action: 'delete', login: 'chef' })).status, 400);
     const stranger = client();
     for (const name of ['settings', 'users', 'gcal', 'orphee']) assert.equal((await stranger(name)).status, 401, name);
+    assert.equal((await stranger('gcal', { path: '/calendar/ical/a/public/basic.ics' })).status, 401);
+    assert.equal((await lea('gcal', { path: '/calendar/ical/a/public/basic.ics\n' })).status, 400);
+    assert.equal((await lea('gcal', { path: '//evil.example/basic.ics' })).status, 400);
     // The old SSO header must mean nothing now.
     assert.equal((await stranger('settings', undefined, { 'Ynh-User': 'chef' })).status, 401);
     assert.ok(!JSON.stringify((await admin('users')).data).includes('$2y$'));
@@ -125,6 +129,51 @@ test('accounts', { skip }, async (t) => {
     await admin('users', { action: 'create', login: 'lea', password: PASS });
     await lea('session', { action: 'login', login: 'lea', password: PASS });
     assert.deepEqual((await lea('settings')).data.settings, {}, 'a new account must not inherit old settings');
+  });
+
+  await t.test('open sign-up: needs a fresh captcha each time, and never makes an administrator', async () => {
+    const zoe = client();
+    const solve = async () => solveCaptcha((await zoe('signup')).data);
+    const wanted = { login: 'zoe', password: PASS };
+    assert.equal((await zoe('signup', wanted)).status, 400, 'no captcha');
+    const captcha = await solve();
+    assert.equal((await zoe('signup', { ...wanted, captcha: { ...captcha, number: (captcha.number + 1) % 2000 } })).status, 400, 'wrong number');
+    assert.equal((await zoe('signup', { ...wanted, captcha: { ...captcha, expires: captcha.expires + 9999 } })).status, 400, 'forged expiry');
+    assert.equal((await zoe('signup', { ...wanted, captcha }, {})).status, 403, 'no CSRF header');
+    const both = await Promise.all([client()('signup', { login: 'twin1', password: PASS, captcha }), client()('signup', { login: 'twin2', password: PASS, captcha })]);
+    assert.deepEqual(both.map((r) => r.status).sort(), [200, 400], 'one captcha, one account, even in parallel');
+
+    assert.equal((await zoe('signup', { login: 'chef', password: PASS, captcha: await solve() })).status, 409, 'cannot take an existing login');
+    assert.equal((await zoe('signup', { ...wanted, admin: true, captcha: await solve() })).status, 200);
+    assert.deepEqual((await zoe('session')).data.user, { login: 'zoe', admin: false });
+    assert.equal((await zoe('users')).status, 403);
+    assert.equal((await admin('users')).data.users.find((u) => u.login === 'zoe').signup, true);
+
+    for (let i = 0; i < 3; i++) assert.equal((await client()('signup', { login: `bot${i}`, password: PASS, captcha: await solve() })).status, 200);
+    assert.equal((await client()('signup', { login: 'bot9', password: PASS, captcha: await solve() })).status, 429, 'five accounts a day per address');
+
+    writeFileSync(join(root, 'api/config.php'), "<?php return ['signup' => false];");
+    assert.equal((await client()('session')).data.signup, false);
+    assert.equal((await client()('signup')).status, 403);
+    rmSync(join(root, 'api/config.php'));
+  });
+
+  await t.test('an account keeps ten sessions at most', async () => {
+    for (let i = 0; i < 12; i++) assert.equal((await client()('session', { action: 'login', login: 'zoe', password: PASS })).status, 200);
+    const zoe = JSON.parse(readFileSync(join(root, '.data/users.json.php'), 'utf8').split('\n')[1]).zoe.id;
+    const sessions = readdirSync(join(root, '.data')).filter((f) => f.startsWith('session-') && readFileSync(join(root, '.data', f), 'utf8').includes(zoe));
+    assert.equal(sessions.length, 10);
+  });
+
+  await t.test('signing in to your own account does not give more guesses at someone else’s', async () => {
+    rmSync(join(root, '.data/attempts.json.php'));
+    let guesses = 0;
+    for (let i = 0; i < 30; i++) {
+      if ((await client()('session', { action: 'login', login: 'chef', password: 'au hasard' })).status === 401) guesses++;
+      if (i % 5 === 4) await client()('session', { action: 'login', login: 'zoe', password: PASS });
+    }
+    assert.equal(guesses, 10);
+    rmSync(join(root, '.data/attempts.json.php'));
   });
 
   await t.test('guessing passwords is limited, even in parallel', async () => {

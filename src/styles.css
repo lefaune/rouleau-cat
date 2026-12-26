@@ -194,6 +194,10 @@ main {
   outline-offset: 2px;
 }
 
+.account h1:focus {
+  outline: none;
+}
+
 .account-message:empty {
   display: none;
 }

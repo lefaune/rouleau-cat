@@ -7,7 +7,7 @@
 - UI language: French. Code, comments and repo docs: English.
 - `LICENSE` keeps Thibault Milan's copyright (the project is a fork of clawfire/rouleau). The footer of every page says so and links `assets/licences.txt`, which `vite.config.js` builds from `LICENSE` and the licences of every bundled dependency. Keep all three: a new dependency or font needs its licence there.
 - Hosting: YunoHost with My Webapp, open to visitors (`docs/yunohost.md`, in French for the owner). No Netlify, no database.
-- Accounts are Miaouleau's own (the owner refused YunoHost's SSO), created by an administrator only, no open sign-up. All of the security is in `public/api/` (`_lib.php`: files, sessions, attempts): every endpoint but `session.php` starts with `require_user()` or `require_admin()`, every write goes through `post_body()`. The first administrator needs a code written on the server. `tests/accounts.test.js` runs the real PHP. `npm run dev` has no PHP and no account.
+- Accounts are Miaouleau's own (the owner refused YunoHost's SSO), with open sign-up (`signup.php`, ordinary accounts only, no approval: the owner's choice) and management by an administrator. Sign-up needs the accessible captcha of `_captcha.php` / `src/services/captcha.js` (a proof of work, no puzzle, no third party) and is limited per address, per day and in total. All of the security is in `public/api/` (`_lib.php`: files, sessions, attempts): every endpoint but `session.php` and `signup.php` starts with `require_user()` or `require_admin()`, every write goes through `post_body()`. The first administrator needs a code written on the server. `tests/accounts.test.js` runs the real PHP. `npm run dev` has no PHP and no account.
 
 ## Design system
 
@@ -37,5 +37,5 @@ The owner dropped: quote, focus, workout (Hevy), Basecamp ideas, Vinted parcel, 
 weather, agenda, bujo, qr, photo, oracle, album, tableau, creature, planche, signature (plant of signature), tirage. The home page ticket is the morning ticket (`morning.js`), stacking the composable ones.
 
 - Album of the day (`src/orphee/core.js`, twin in `public/api/orphee.php`): orph.ee's public `app-catalogue.json` and a Deezer cover are fetched server-side, because orph.ee sends no CORS headers. The JS and PHP hash must agree (`tests/php.test.js`). Never read orph.ee's private data files.
-- Google Calendar feeds go through `public/api/gcal.php` (Vite proxy `/gcal` in dev).
+- Google Calendar feeds go through `public/api/gcal.php` (POST: the address is secret and must stay out of logs; Vite proxy `/gcal` in dev).
 - Daily tickets: painting (`tableau.js`) and creature (`creature.js`) read Wikipédia from the browser (`services/wiki.js`); botanical plate (`planche.js`), plant of signature (`signature.js`) and Midjourney draw (`tirage.js`) use no network.

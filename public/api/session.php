@@ -1,5 +1,5 @@
 <?php
-// GET  → { user: { login, admin } | null, setup: bool }
+// GET  → { user: { login, admin } | null, setup: bool, signup: bool }
 // POST { action: "login", login, password } | { action: "logout" }
 // POST { action: "setup", code, login, password }: creates the first administrator, once.
 //
@@ -28,7 +28,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
         @chmod(CODE_FILE, 0600);
     }
     $user = $setup ? null : current_user();
-    send(['user' => $user === null ? null : ['login' => $user['login'], 'admin' => $user['admin']], 'setup' => $setup]);
+    send(['user' => $user === null ? null : ['login' => $user['login'], 'admin' => $user['admin']], 'setup' => $setup, 'signup' => signup_open()]);
 }
 
 $body = post_body();

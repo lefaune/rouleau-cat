@@ -13,11 +13,11 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
 ini_set('display_errors', '0');
 
 const GUARD = "<?php http_response_code(404); exit; ?>\n";
-const COOKIE = 'miaouleau_session';
 const SESSION_SECONDS = 30 * 86400;
 const PASSWORD_MIN = 10;
 const PASSWORD_MAX = 72; // bcrypt ignores anything after 72 bytes
 const ATTEMPT_WINDOW = 15 * 60;
+const SESSIONS_PER_USER = 10;
 
 /** Optional overrides: copy config.sample.php to config.php. */
 function config(): array
@@ -28,6 +28,17 @@ function config(): array
         $cfg = is_file($file) ? (array) require $file : [];
     }
     return $cfg;
+}
+
+/** Can anyone create an account? Yes, unless config.php says 'signup' => false. */
+function signup_open(): bool
+{
+    return (config()['signup'] ?? true) === true;
+}
+
+function max_users(): int
+{
+    return (int) (config()['max_users'] ?? 200);
 }
 
 function send(array $data, int $status = 200): never
@@ -144,7 +155,7 @@ function field(stdClass $body, string $key): string
     return is_string($v) ? $v : '';
 }
 
-/* ---------- Users: { login: { id, hash, admin, disabled, rev, created } } ---------- */
+/* ---------- Users: { login: { id, hash, admin, disabled, rev, created, signup? } } ---------- */
 
 function users(): array
 {
@@ -166,11 +177,16 @@ function valid_login(string $raw): string
     return $login;
 }
 
-function hash_new_password(string $password): string
+function check_new_password(string $password): void
 {
     if (strlen($password) < PASSWORD_MIN || strlen($password) > PASSWORD_MAX || str_contains($password, "\0")) {
         fail(400, 'password', 'Mot de passe : entre ' . PASSWORD_MIN . ' et ' . PASSWORD_MAX . ' caractères.');
     }
+}
+
+function hash_new_password(string $password): string
+{
+    check_new_password($password);
     return password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]);
 }
 
@@ -179,22 +195,33 @@ function new_user(string $password, bool $admin): array
     return ['id' => bin2hex(random_bytes(8)), 'hash' => hash_new_password($password), 'admin' => $admin, 'disabled' => false, 'rev' => 1, 'created' => gmdate('Y-m-d')];
 }
 
-/* ---------- Attempts: slows down password guessing ---------- */
+/* ---------- Limits ---------- */
+
+function client_address(): string
+{
+    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+    $bin = @inet_pton($ip);
+    // One IPv6 subscriber owns a whole /64.
+    return $bin !== false && strlen($bin) === 16 ? bin2hex(substr($bin, 0, 8)) : $ip;
+}
 
 /**
- * Count one attempt, refused past the limits. Counted before the password is checked, so that parallel requests
- * cannot slip through. The limit per login is loose: a stranger should not lock the owner out easily.
+ * Count one hit on each key, refused past its limit. Counted before the work is done, so that parallel requests
+ * cannot slip through.
+ * @param array<string, array{int, int}> $rules key => [maximum, seconds]
  */
-function count_attempt(string $login): void
+function count_hits(array $rules): void
 {
     $lock = lock('attempts');
     $now = time();
     $all = array_filter(read_data('attempts') ?? [], static fn ($a) => $a['until'] > $now);
-    foreach (attempt_keys($login) as $key => $max) {
-        $a = $all[$key] ?? ['n' => 0, 'until' => $now + ATTEMPT_WINDOW];
+    foreach ($rules as $name => [$max, $seconds]) {
+        $key = hash('sha256', (string) $name);
+        $a = $all[$key] ?? ['n' => 0, 'until' => $now + $seconds];
         if ($a['n'] >= $max) {
-            header('Retry-After: ' . ($a['until'] - $now));
-            fail(429, 'slow-down', 'Trop d’essais. Réessayez dans ' . max(1, (int) ceil(($a['until'] - $now) / 60)) . ' min.');
+            $wait = $a['until'] - $now;
+            header("Retry-After: $wait");
+            fail(429, 'slow-down', 'Trop d’essais. Réessayez dans ' . ($wait > 5400 ? ceil($wait / 3600) . ' h.' : max(1, (int) ceil($wait / 60)) . ' min.'));
         }
         $a['n']++;
         $all[$key] = $a;
@@ -203,21 +230,33 @@ function count_attempt(string $login): void
     flock($lock, LOCK_UN);
 }
 
+/** One password attempt. The limit per login is loose: a stranger should not lock the owner out easily. */
+function count_attempt(string $login): void
+{
+    count_hits(['ip:' . client_address() => [10, ATTEMPT_WINDOW], "login:$login" => [60, ATTEMPT_WINDOW]]);
+}
+
+/**
+ * After the right password: forget the attempts on this login, and give back only this one to the address.
+ * Clearing the address would let anyone with an account of their own guess someone else's password forever.
+ */
 function clear_attempts(string $login): void
 {
     $lock = lock('attempts');
-    write_data('attempts', array_diff_key(read_data('attempts') ?? [], attempt_keys($login)));
+    $all = read_data('attempts') ?? [];
+    unset($all[hash('sha256', "login:$login")]);
+    $ip = hash('sha256', 'ip:' . client_address());
+    if (isset($all[$ip])) {
+        $all[$ip]['n'] = max(0, $all[$ip]['n'] - 1);
+    }
+    write_data('attempts', $all);
     flock($lock, LOCK_UN);
 }
 
-function attempt_keys(string $login): array
+/** The relays (gcal, orphee) make this server fetch things: enough for a person, not for a script. */
+function count_relay(array $user): void
 {
-    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
-    $bin = @inet_pton($ip);
-    if ($bin !== false && strlen($bin) === 16) {
-        $ip = bin2hex(substr($bin, 0, 8)); // one IPv6 subscriber owns a whole /64
-    }
-    return [hash('sha256', "ip:$ip") => 10, hash('sha256', "login:$login") => 60];
+    count_hits(["relay:{$user['id']}" => [60, ATTEMPT_WINDOW]]);
 }
 
 /* ---------- Sessions: the cookie holds a random token, the server only its hash ---------- */
@@ -227,9 +266,18 @@ function session_name_of(string $token): string
     return 'session-' . hash('sha256', $token);
 }
 
+/**
+ * Over https, the __Host- prefix makes the browser refuse a cookie of this name set by a sibling subdomain, which
+ * could otherwise sign someone into an account that is not theirs.
+ */
+function cookie_name(): string
+{
+    return is_https() ? '__Host-miaouleau' : 'miaouleau_session';
+}
+
 function set_session_cookie(string $value, int $expires): void
 {
-    setcookie(COOKIE, $value, ['expires' => $expires, 'path' => '/', 'secure' => is_https(), 'httponly' => true, 'samesite' => 'Strict']);
+    setcookie(cookie_name(), $value, ['expires' => $expires, 'path' => '/', 'secure' => is_https(), 'httponly' => true, 'samesite' => 'Strict']);
 }
 
 function start_session(array $user): void
@@ -238,10 +286,18 @@ function start_session(array $user): void
         fail(400, 'https', 'La connexion demande une adresse en https.');
     }
     end_session();
-    foreach (glob(data_dir() . '/session-*.json.php') ?: [] as $old) {
-        if (filemtime($old) < time() - SESSION_SECONDS) {
-            @unlink($old);
+    $mine = [];
+    foreach (glob(data_dir() . '/session-*.json.php') ?: [] as $file) {
+        $since = (int) @filemtime($file);
+        if ($since < time() - SESSION_SECONDS) {
+            @unlink($file);
+        } elseif (str_contains((string) @file_get_contents($file), "\"id\":\"{$user['id']}\"")) {
+            $mine[$file] = $since;
         }
+    }
+    arsort($mine); // the oldest sessions of this account make room for the new one
+    foreach (array_slice(array_keys($mine), SESSIONS_PER_USER - 1) as $file) {
+        @unlink($file);
     }
     $token = bin2hex(random_bytes(32));
     $expires = time() + SESSION_SECONDS;
@@ -251,7 +307,7 @@ function start_session(array $user): void
 
 function session_token(): ?string
 {
-    $token = $_COOKIE[COOKIE] ?? null;
+    $token = $_COOKIE[cookie_name()] ?? null;
     return is_string($token) && preg_match('/^[0-9a-f]{64}$/D', $token) === 1 ? $token : null;
 }
 

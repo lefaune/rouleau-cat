@@ -56,7 +56,13 @@ Seule une personne ayant accès aux fichiers du serveur peut lire ce code. Le fi
 
 ## 6. Ajouter d'autres personnes
 
-Une fois connecté, cliquez sur le bouton **Comptes** en haut de la page. Vous pouvez créer un compte, donner un nouveau mot de passe, désactiver ou supprimer. Il n'y a pas d'inscription libre. Chaque personne a ses propres réglages et peut changer son mot de passe.
+Chacun peut s'inscrire depuis la page de connexion, bouton **Créer un compte**, sans votre validation. Une case « Je ne suis pas un robot » lance un petit calcul dans le navigateur, sans image ni énigme. Les inscriptions sont limitées à 5 par jour et par adresse, 30 par jour en tout, et s'arrêtent à 200 comptes. Personne ne peut devenir administrateur de cette façon.
+
+Une fois connecté, cliquez sur le bouton **Comptes** en haut de la page pour créer un compte vous-même, donner un nouveau mot de passe, désactiver ou supprimer.
+
+Pour fermer les inscriptions, copiez `www/api/config.sample.php` en `www/api/config.php` et enlevez les `//` devant `'signup' => false,`. Ce fichier `config.php` reste en place lors des mises à jour.
+
+ Chaque personne a ses propres réglages et peut changer son mot de passe.
 
 ## Mettre à jour
 
