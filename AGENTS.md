@@ -30,12 +30,12 @@
 
 ## Removed on purpose
 
-The owner dropped: quote, focus, workout (Hevy), Basecamp ideas, Vinted parcel, moving box, furniture label, badges, GitHub / Jira, budget, games (Sudoku, Star Battle, Numberlink), priorities, font specimen, the « Et plus encore » page and the coffee dialog, ⌘P system printing (T02), and the Netlify setup.
+The owner dropped: quote, focus, workout (Hevy), Basecamp ideas, Vinted parcel, moving box, furniture label, badges, GitHub / Jira, budget, games (Sudoku, Star Battle, Numberlink), priorities, font specimen, bullet journal (`bujo`), painting of the day (`tableau`), creature of the day (`creature`), botanical plate (`planche`), the « Et plus encore » page and the coffee dialog, ⌘P system printing (T02), and the Netlify setup.
 
 ## Modules
 
-weather, agenda, bujo, qr, photo, oracle, album, tableau, creature, planche, signature (plant of signature), tirage. The home page ticket is the morning ticket (`morning.js`), stacking the composable ones.
+weather (today/tomorrow + moon phase), air (Open-Meteo Air Quality: EAQI, UV, pollens), agenda, ephemeride, republicain (French Republican calendar), saison (seasonal fruits & vegetables), rebours (countdown with preset & custom events), courses (shopping checklist), notes (lined writing sheets), ciel (1-bit evening sky map), regle (203 dpi ruler, non-composable), qr, photo, oracle, album, signature (plant of signature), tirage. The home page ticket is the morning ticket (`morning.js`), stacking the composable ones.
 
 - Album of the day (`src/orphee/core.js`, twin in `public/api/orphee.php`): orph.ee's public `app-catalogue.json` and a Deezer cover are fetched server-side, because orph.ee sends no CORS headers. The JS and PHP hash must agree (`tests/php.test.js`). Never read orph.ee's private data files.
 - Google Calendar feeds go through `public/api/gcal.php` (POST: the address is secret and must stay out of logs; Vite proxy `/gcal` in dev).
-- Daily tickets: painting (`tableau.js`) and creature (`creature.js`) read Wikipédia from the browser (`services/wiki.js`); botanical plate (`planche.js`), plant of signature (`signature.js`) and Midjourney draw (`tirage.js`) use no network.
+- Daily/offline tickets: `ephemeride.js`, `republicain.js`, `saison.js`, `rebours.js`, `ciel.js`, `regle.js`, `signature.js`, and `tirage.js` use no network.

@@ -87,12 +87,12 @@ const text = (ctx, str, x, y, { size, family = BODY, weight = 400, align = 'cent
 
 /** A black ball, a glare, and a round window with the answer in it. */
 export function ball(mood, answer) {
-  const D = 350;
-  const H = D + 14;
-  const r = 106; // window radius
-  const font = fontOf(23, BODY, 700);
-  const lines = wrap(answer, font, 168);
-  const moodSize = fit(mood, ARCHIVO, 400, 176, 44, 28);
+  const D = 240;
+  const H = D + 10;
+  const r = 80; // window radius
+  const font = fontOf(19, BODY, 700);
+  const lines = wrap(answer, font, 126);
+  const moodSize = fit(mood, ARCHIVO, 400, 134, 34, 22);
   return draw(
     H,
     (ctx) => {
@@ -101,22 +101,22 @@ export function ball(mood, answer) {
       ctx.fillStyle = '#000';
       circ(ctx, cx, cy, D / 2);
       ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 7;
+      ctx.lineWidth = 5;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.arc(cx, cy, D / 2 - 20, Math.PI * 1.07, Math.PI * 1.4);
+      ctx.arc(cx, cy, D / 2 - 14, Math.PI * 1.07, Math.PI * 1.4);
       ctx.stroke();
       ctx.fillStyle = '#fff';
-      circ(ctx, cx, cy + 10, r);
-      circ(ctx, cx, cy - D / 2 + 50, 25);
-      text(ctx, '8', cx, cy - D / 2 + 51, { size: 34, family: ARCHIVO });
-      const lineH = 27;
-      const total = moodSize * 1.15 + 6 + lines.length * lineH;
-      let y = cy + 10 - total / 2 + (moodSize * 1.15) / 2;
+      circ(ctx, cx, cy + 8, r);
+      circ(ctx, cx, cy - D / 2 + 34, 18);
+      text(ctx, '8', cx, cy - D / 2 + 35, { size: 24, family: ARCHIVO });
+      const lineH = 22;
+      const total = moodSize * 1.15 + 4 + lines.length * lineH;
+      let y = cy + 8 - total / 2 + (moodSize * 1.15) / 2;
       text(ctx, mood, cx, y, { size: moodSize, family: ARCHIVO });
-      y += (moodSize * 1.15) / 2 + 6 + lineH / 2;
+      y += (moodSize * 1.15) / 2 + 4 + lineH / 2;
       for (const l of lines) {
-        text(ctx, l, cx, y, { size: 23, weight: 700 });
+        text(ctx, l, cx, y, { size: 19, weight: 700 });
         y += lineH;
       }
     },
@@ -128,40 +128,40 @@ export function ball(mood, answer) {
 
 /** A paper slip with the fortune, tucked into a black crescent cookie. */
 export function cookie(fortune, numbers) {
-  const slipW = 330;
-  const lines = wrap(fortune, fontOf(24, BODY, 400), slipW - 36);
-  const slipH = 22 + lines.length * 31 + 14 + 30 + 14;
-  const H = slipH + 170;
+  const slipW = 316;
+  const lines = wrap(fortune, fontOf(20, BODY, 400), slipW - 32);
+  const slipH = 16 + lines.length * 25 + 10 + 24 + 10;
+  const H = slipH + 104;
   return draw(
     H,
     (ctx) => {
       const cx = W / 2;
       // slip, slightly tilted
       ctx.save();
-      ctx.translate(cx, 8 + slipH / 2);
-      ctx.rotate(-0.035);
+      ctx.translate(cx, 6 + slipH / 2);
+      ctx.rotate(-0.03);
       ctx.fillStyle = '#fff';
       ctx.strokeStyle = '#000';
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 3;
       roundRect(ctx, -slipW / 2, -slipH / 2, slipW, slipH, 6);
       ctx.fill();
       ctx.stroke();
-      let y = -slipH / 2 + 22 + 15;
+      let y = -slipH / 2 + 16 + 12;
       for (const l of lines) {
-        text(ctx, l, 0, y, { size: 24 });
-        y += 31;
+        text(ctx, l, 0, y, { size: 20 });
+        y += 25;
       }
-      y += 8;
-      line(ctx, -slipW / 2 + 28, y - 8, slipW / 2 - 28, y - 8);
-      text(ctx, numbers.join('  '), 0, y + 14, { size: 22, weight: 700 });
+      y += 6;
+      line(ctx, -slipW / 2 + 24, y - 6, slipW / 2 - 24, y - 6);
+      text(ctx, numbers.join('  '), 0, y + 12, { size: 19, weight: 700 });
       ctx.restore();
 
       // a cookie broken in two: the halves lean away from each other and hold the slip in their V
-      const R = 86;
-      const baseY = slipH + 70;
+      const R = 54;
+      const baseY = slipH + 44;
       for (const side of [-1, 1]) {
         ctx.save();
-        ctx.translate(cx + side * 34, baseY);
+        ctx.translate(cx + side * 22, baseY);
         ctx.scale(side, 1);
         ctx.rotate(0.5);
         ctx.fillStyle = '#000';
@@ -172,7 +172,7 @@ export function cookie(fortune, numbers) {
         // white rim along the break, a fold line, a few crumbs
         ctx.strokeStyle = '#fff';
         ctx.lineCap = 'round';
-        ctx.lineWidth = 4;
+        ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.arc(0, 0, R * 0.66, -Math.PI * 0.36, Math.PI * 0.36);
         ctx.stroke();
@@ -181,8 +181,8 @@ export function cookie(fortune, numbers) {
         ctx.quadraticCurveTo(R * 0.4, 0, R * 0.16, R * 0.78);
         ctx.stroke();
         ctx.fillStyle = '#fff';
-        circ(ctx, R * 0.78, -R * 0.2, 3.5);
-        circ(ctx, R * 0.7, R * 0.32, 3);
+        circ(ctx, R * 0.78, -R * 0.2, 2.5);
+        circ(ctx, R * 0.7, R * 0.32, 2.5);
         ctx.restore();
       }
     },
@@ -378,15 +378,15 @@ const EMBLEMS = [
  * A tarot card: double frame, numeral, emblem, name band. A reversed card is turned upside down as a whole.
  * @param {{ numeral: string, name: string, index: number }} card
  */
-export function card({ numeral, name, index }, reversed, { w = 250, h = 400 } = {}) {
-  const nameSize = fit(name, ARCHIVO, 400, w - 40, h > 350 ? 28 : 22, 20);
-  const nameLines = wrap(name, fontOf(nameSize, ARCHIVO), w - 40);
-  const band = nameLines.length * Math.round(nameSize * 1.2) + 20;
+export function card({ numeral, name, index }, reversed, { w = 186, h = 270 } = {}) {
+  const nameSize = fit(name, ARCHIVO, 400, w - 28, h > 250 ? 22 : 19, 18);
+  const nameLines = wrap(name, fontOf(nameSize, ARCHIVO), w - 28);
+  const band = nameLines.length * Math.round(nameSize * 1.15) + 14;
   return draw(
-    h + 14,
+    h + 10,
     (ctx) => {
       const x = (W - w) / 2;
-      const y = 7;
+      const y = 5;
       // a reversed card is the whole card turned upside down: frame, numeral, emblem and name
       if (reversed) {
         ctx.translate(W / 2, y + h / 2);
@@ -394,31 +394,31 @@ export function card({ numeral, name, index }, reversed, { w = 250, h = 400 } = 
         ctx.translate(-W / 2, -(y + h / 2));
       }
       ctx.strokeStyle = '#000';
-      ctx.lineWidth = 6;
-      roundRect(ctx, x + 3, y + 3, w - 6, h - 6, 14);
+      ctx.lineWidth = 5;
+      roundRect(ctx, x + 2.5, y + 2.5, w - 5, h - 5, 11);
       ctx.stroke();
       ctx.lineWidth = 2;
-      roundRect(ctx, x + 12, y + 12, w - 24, h - 24, 8);
+      roundRect(ctx, x + 10, y + 10, w - 20, h - 20, 6);
       ctx.stroke();
 
-      text(ctx, numeral, x + w / 2, y + 42, { size: fit(numeral, ARCHIVO, 400, w - 60, 40, 22), family: ARCHIVO });
-      const top = y + 70;
-      const bottom = y + h - 12 - band;
-      const s = Math.min(w - 70, bottom - top - 10);
+      text(ctx, numeral, x + w / 2, y + 30, { size: fit(numeral, ARCHIVO, 400, w - 44, 28, 18), family: ARCHIVO });
+      const top = y + 50;
+      const bottom = y + h - 10 - band;
+      const s = Math.min(w - 46, bottom - top - 8);
       ctx.save();
       ctx.translate(x + w / 2, (top + bottom) / 2);
       ctx.strokeStyle = '#000';
       ctx.fillStyle = '#000';
-      ctx.lineWidth = Math.max(4, s / 26);
+      ctx.lineWidth = Math.max(3, s / 26);
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       EMBLEMS[index % EMBLEMS.length](ctx, s / 2);
       ctx.restore();
 
       ctx.fillStyle = '#000';
-      ctx.fillRect(x + 12, y + h - 12 - band, w - 24, band);
-      const lineH = Math.round(nameSize * 1.2);
-      nameLines.forEach((l, i) => text(ctx, l, x + w / 2, y + h - 12 - band + 10 + lineH * (i + 0.5), { size: nameSize, family: ARCHIVO, color: '#fff' }));
+      ctx.fillRect(x + 10, y + h - 10 - band, w - 20, band);
+      const lineH = Math.round(nameSize * 1.15);
+      nameLines.forEach((l, i) => text(ctx, l, x + w / 2, y + h - 10 - band + 7 + lineH * (i + 0.5), { size: nameSize, family: ARCHIVO, color: '#fff' }));
     },
     { fonts: FONTS },
   );
@@ -486,10 +486,10 @@ function die(ctx, faces, value, s) {
 /** Rows of dice, as many per row as fit; a single die is drawn big. */
 export function dice(rolls, faces) {
   const n = rolls.length;
-  const s = n === 1 ? 180 : n === 2 ? 150 : 108;
-  const perRow = n <= 2 ? n : 3;
+  const s = n === 1 ? 120 : n === 2 ? 104 : 84;
+  const perRow = n <= 2 ? n : Math.min(4, n);
   const rows = Math.ceil(n / perRow);
-  const gap = 16;
+  const gap = 12;
   const H = rows * (s + gap) + gap;
   return draw(
     H,

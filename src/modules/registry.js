@@ -1,15 +1,38 @@
 /** Every module except the morning ticket (which composes them, so it cannot be imported here). */
 import agenda from './agenda.js';
+import air from './air.js';
 import album from './album.js';
-import bujo from './bujo.js';
-import creature from './creature.js';
+import ciel from './ciel.js';
+import courses from './courses.js';
+import ephemeride from './ephemeride.js';
+import notes from './notes.js';
 import oracle from './oracle.js';
 import photo from './photo.js';
-import planche from './planche.js';
 import qr from './qr.js';
+import rebours from './rebours.js';
+import regle from './regle.js';
+import republicain from './republicain.js';
+import saison from './saison.js';
 import signature from './signature.js';
-import tableau from './tableau.js';
 import tirage from './tirage.js';
 import weather from './weather.js';
 
-export const PARTS = [weather, agenda, bujo, qr, photo, oracle, album, tableau, creature, planche, signature, tirage];
+export const PARTS = [
+  weather,
+  air,
+  agenda,
+  ephemeride,
+  republicain,
+  saison,
+  rebours,
+  courses,
+  notes,
+  ciel,
+  regle,
+  qr,
+  photo,
+  oracle,
+  album,
+  signature,
+  tirage,
+];

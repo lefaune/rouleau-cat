@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { KINDS, PLANTS } from '../src/modules/planche-data.js';
 import { ARTISTS, CATEGORIES, draw } from '../src/modules/tirage-data.js';
+import { PHASE_LABELS, moonPhase } from '../src/services/moon.js';
 import { dayNumber, firstThatLoads, pickDaily, sentences, summary, thumbAt, tidy } from '../src/services/wiki.js';
 
 test('tidy: drops parentheses and footnote marks', () => {
@@ -71,9 +71,19 @@ test('tirage: same seed, same draw; different seeds vary', () => {
   assert.ok(draw(7, { ratio: '9:16', version: '8' }).prompt.includes('--ar 9:16 --v 8'));
 });
 
-test('planche: every plant has a known drawing type', () => {
-  for (const [name, latin, family, kind, note] of PLANTS) {
-    assert.ok(name && latin && family && note);
-    assert.ok(KINDS.includes(kind), `${name}: ${kind}`);
+test('moonPhase: computes known new/full moons and valid labels', () => {
+  const newMoon = moonPhase(new Date(2000, 0, 6));
+  assert.equal(newMoon.label, 'Nouvelle lune');
+  assert.ok(newMoon.illumination <= 3);
+
+  const fullMoon = moonPhase(new Date(2000, 0, 21));
+  assert.equal(fullMoon.label, 'Pleine lune');
+  assert.ok(fullMoon.illumination >= 97);
+
+  for (let day = 1; day <= 30; day++) {
+    const m = moonPhase(new Date(2026, 11, day));
+    assert.ok(PHASE_LABELS.includes(m.label));
+    assert.ok(m.illumination >= 0 && m.illumination <= 100);
+    assert.ok(m.phase >= 0 && m.phase < 1);
   }
 });

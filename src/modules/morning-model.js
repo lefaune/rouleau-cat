@@ -13,7 +13,6 @@ export const newUid = () => `s${Date.now().toString(36)}${(counter++).toString(3
 export const defaultSections = () => [
   { uid: newUid(), module: 'weather', values: {} },
   { uid: newUid(), module: 'agenda', values: {} },
-  { uid: newUid(), module: 'tableau', values: {} },
   { uid: newUid(), module: 'signature', values: {} },
 ];
 

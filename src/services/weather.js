@@ -62,8 +62,8 @@ export async function geocode(city) {
 const forecasts = new Map();
 
 /**
- * Today's forecast.
- * @returns {{ code, tMax, tMin, tNow, rain, wind, sunrise, sunset, hours: {h, t}[] }}
+ * Today's and tomorrow's forecasts.
+ * @returns {Promise<{ today: object, tomorrow: object }>}
  */
 export async function forecast({ lat, lon }) {
   const key = `${lat.toFixed(2)},${lon.toFixed(2)}`;
@@ -77,22 +77,24 @@ export async function forecast({ lat, lon }) {
       hourly: 'temperature_2m',
       daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset',
       timezone: 'auto',
-      forecast_days: 1,
+      forecast_days: 2,
     })}`,
     'Open-Meteo',
   );
   const d = res.daily;
-  const hourAt = (h) => ({ h, t: Math.round(res.hourly.temperature_2m[h]) });
+  const dayOf = (i) => ({
+    code: d.weather_code[i],
+    tMax: Math.round(d.temperature_2m_max[i]),
+    tMin: Math.round(d.temperature_2m_min[i]),
+    rain: d.precipitation_probability_max[i],
+    wind: Math.round(d.wind_speed_10m_max[i]),
+    sunrise: d.sunrise[i].slice(11, 16),
+    sunset: d.sunset[i].slice(11, 16),
+    hours: [9, 14, 19].map((h) => ({ h, t: Math.round(res.hourly.temperature_2m[i * 24 + h]) })),
+  });
   const data = {
-    code: d.weather_code[0],
-    tMax: Math.round(d.temperature_2m_max[0]),
-    tMin: Math.round(d.temperature_2m_min[0]),
-    tNow: Math.round(res.current.temperature_2m),
-    rain: d.precipitation_probability_max[0],
-    wind: Math.round(d.wind_speed_10m_max[0]),
-    sunrise: d.sunrise[0].slice(11, 16),
-    sunset: d.sunset[0].slice(11, 16),
-    hours: [9, 14, 19].map(hourAt),
+    today: { ...dayOf(0), tNow: Math.round(res.current.temperature_2m) },
+    tomorrow: dayOf(1),
   };
   forecasts.set(key, { at: Date.now(), data });
   return data;

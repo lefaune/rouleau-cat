@@ -77,10 +77,10 @@ const stamp = () => new Date().toLocaleDateString('fr-LU', { weekday: 'long', da
 const clean = (s) => String(s ?? '').trim().replace(/[  ]/g, ' ');
 
 const header = (v, title) => {
-  const blocks = [text(title, TYPE.section), space(8), text(stamp(), { ...TYPE.caption, align: 'center' })];
+  const blocks = [text(title, TYPE.section), space(4), text(stamp(), { ...TYPE.caption, align: 'center' })];
   const q = clean(v.question);
-  if (q) blocks.push(space(8), text(`« ${q} »`, { ...TYPE.strong, align: 'center' }));
-  blocks.push(rule({ style: 'zigzag', thickness: 2 }));
+  if (q) blocks.push(space(4), text(`« ${q} »`, { ...TYPE.strong, align: 'center' }));
+  blocks.push(rule({ style: 'zigzag', thickness: 2, margin: 2 }));
   return blocks;
 };
 
@@ -90,7 +90,7 @@ const BUILD = {
     const mood = { yes: 'Oui', maybe: 'Peut-être', no: 'Non' }[kind];
     return [
       ...header(v, 'Boule magique'),
-      space(6),
+      space(4),
       ball(mood, answer),
     ];
   },
@@ -102,15 +102,15 @@ const BUILD = {
     drawn.forEach((index, i) => {
       const [numeral, name, up, down] = ARCANA[index];
       const reversed = rand() < 0.5;
-      blocks.push(space(10));
-      if (three) blocks.push(text(POSITIONS[i], { ...TYPE.caption, align: 'center' }), space(4));
+      blocks.push(space(6));
+      if (three) blocks.push(text(POSITIONS[i], { ...TYPE.caption, align: 'center' }), space(2));
       blocks.push(
-        card({ numeral, name, index }, reversed, three ? { w: 200, h: 300 } : { w: 250, h: 400 }),
-        space(4),
+        card({ numeral, name, index }, reversed, three ? { w: 156, h: 224 } : { w: 186, h: 270 }),
+        space(2),
         text(reversed ? 'renversée' : 'à l’endroit', { ...TYPE.caption, align: 'center' }),
         text(reversed ? down : up, { ...TYPE.body, align: 'center' }),
       );
-      if (i < drawn.length - 1) blocks.push(space(6), rule({ style: 'dashed', thickness: 2, margin: 4 }));
+      if (i < drawn.length - 1) blocks.push(space(4), rule({ style: 'dashed', thickness: 2, margin: 2 }));
     });
     return blocks;
   },
@@ -122,10 +122,10 @@ const BUILD = {
     const total = rolls.reduce((a, b) => a + b, 0);
     const blocks = [
       ...header(v, `${count} × d${faces}`),
-      space(6),
+      space(4),
       dice(rolls, faces),
     ];
-    if (count > 1) blocks.push(space(10), row('Total', String(total), { ...TYPE.strong, size: 28 }));
+    if (count > 1) blocks.push(space(6), row('Total', String(total), { ...TYPE.strong, size: 24 }));
     return blocks;
   },
 
@@ -138,7 +138,7 @@ const BUILD = {
     numbers.sort((a, b) => a - b);
     return [
       ...header(v, 'Biscuit'),
-      space(6),
+      space(4),
       cookie(pick(rand, FORTUNES), numbers),
     ];
   },

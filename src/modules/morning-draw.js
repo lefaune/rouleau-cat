@@ -180,3 +180,60 @@ export function weatherHeadline({ kind, label, tMax, tMin }) {
     { fonts: [TITLE, BODY, BODY_BOLD] },
   );
 }
+
+/** Draw a 1-bit moon phase disc (white = lit, black = shadow) with a crisp ring border. */
+export function moonIcon(ctx, phase, cx, cy, r) {
+  ctx.save();
+  ctx.fillStyle = '#000';
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+
+  const waxing = phase < 0.5;
+  const c = Math.cos(phase * Math.PI * 2);
+  const rx = Math.abs(c) * r;
+
+  // Lit hemisphere: right when waxing, left when waning (Northern hemisphere).
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, waxing ? -Math.PI / 2 : Math.PI / 2, waxing ? Math.PI / 2 : -Math.PI / 2, false);
+  ctx.closePath();
+  ctx.fill();
+
+  // Terminator ellipse: shrinks the lit half in crescent phases, extends it in gibbous phases.
+  if (rx > 0.5) {
+    ctx.fillStyle = c > 0 ? '#000' : '#fff';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, r, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** One line showing the drawn moon disc, French phase name, and illumination percentage. */
+export function moonLine({ phase, label, illumination }) {
+  const CAPTION = '19px "Atkinson Hyperlegible"';
+  const CAPTION_MONO = '19px "Departure Mono"';
+  return draw(
+    34,
+    (ctx, W) => {
+      moonIcon(ctx, phase, 14, 17, 12);
+      ctx.fillStyle = '#000';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      ctx.font = CAPTION;
+      ctx.fillText(label, 34, 18);
+      ctx.textAlign = 'right';
+      ctx.font = CAPTION_MONO;
+      ctx.fillText(`${illumination} %`, W, 18);
+    },
+    { fonts: [CAPTION, CAPTION_MONO] },
+  );
+}
+

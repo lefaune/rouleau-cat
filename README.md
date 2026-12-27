@@ -10,7 +10,7 @@ Vanilla JS, [Vite](https://vite.dev), a few in-house components (`src/ui/kit`). 
 
 The home page shows **today's ticket** (the morning ticket, composed by each person) with a print button, then the other modules:
 
-Weather, agenda, bullet journal, QR codes, photo lab, oracle, album of the day (orph.ee), painting of the day, creature of the day, botanical plate, plant of signature, Midjourney draw.
+Weather (today & tomorrow, moon phase), air quality / UV / pollens, agenda, ephemeris, French Republican calendar, seasonal fruits & vegetables, countdown, shopping list, lined notes, evening sky map, 203 dpi ruler, QR codes, photo lab, oracle, album of the day (orph.ee), plant of signature, Midjourney draw.
 
 ## Quick start
 
