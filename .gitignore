@@ -6,7 +6,8 @@ dist/
 .npmrc
 
 # Local agent tooling
-.agents/
+.agents/*
+!.agents/environment.json
 .claude/
 .hermes/
 skills-lock.json
