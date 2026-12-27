@@ -50,3 +50,46 @@ export function moveSection(sections, uid, to) {
   next.splice(Math.max(0, Math.min(next.length, to)), 0, item);
   return next;
 }
+
+/** Daily rotating greetings: [text, addCommaBeforeName]. */
+export const GREETINGS = [
+  ['Bonjour', false],
+  ['Belle journée', true],
+  ['Salut', false],
+  ['Douce journée', true],
+  ['Coucou', false],
+  ['Bon matin', false],
+  ['Miaou', true],
+  ['Bonne journée', true],
+  ['Bien le bonjour', true],
+  ['Haut les cœurs', true],
+  ['Un nouveau jour', true],
+  ['Tout doux', true],
+  ['C’est reparti', true],
+  ['Cap sur aujourd’hui', true],
+];
+
+const dayNumber = (d) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+
+/**
+ * Format the morning ticket greeting according to `values.greeting`:
+ * - 'rotate' (default): picks a different greeting each calendar day
+ * - 'bonjour': classic "Bonjour"
+ * - 'custom': uses `values.greetingText`
+ * - 'off': returns '' (greeting disabled)
+ */
+export function formatGreeting(values = {}, date = new Date()) {
+  const mode = values.greeting ?? 'rotate';
+  if (mode === 'off') return '';
+  const name = String(values.name ?? '').trim();
+  if (mode === 'bonjour') return name ? `Bonjour ${name}` : 'Bonjour';
+  if (mode === 'custom') {
+    const base = String(values.greetingText ?? '').trim() || 'Bonjour';
+    return name ? `${base} ${name}` : base;
+  }
+  const n = GREETINGS.length;
+  const idx = ((dayNumber(date) % n) + n) % n;
+  const [phrase, comma] = GREETINGS[idx];
+  if (!name) return phrase;
+  return comma ? `${phrase}, ${name}` : `${phrase} ${name}`;
+}

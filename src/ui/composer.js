@@ -38,7 +38,34 @@ export function mountComposer(container, { values, onChange, parts, defaultsOf }
   if (needsMigration) commit();
 
   const head = el('div', { class: 'rc-stack rc-gap-l' });
-  renderControls(head, [{ type: 'text', key: 'name', label: 'Prénom', hint: 'Optionnel : « Bonjour Prénom ».' }], values, () => onChange(values));
+  const renderHead = () => {
+    const mode = values.greeting ?? 'rotate';
+    const schema = [
+      {
+        type: 'select',
+        key: 'greeting',
+        label: 'Salutation',
+        refresh: true,
+        options: [
+          { value: 'rotate', label: 'Rotative (change chaque jour)' },
+          { value: 'bonjour', label: 'Classique (« Bonjour »)' },
+          { value: 'custom', label: 'Personnalisée' },
+          { value: 'off', label: 'Désactivée' },
+        ],
+      },
+    ];
+    if (mode === 'custom') {
+      schema.push({ type: 'text', key: 'greetingText', label: 'Texte de salutation', placeholder: 'ex. Belle journée, Miaou…' });
+    }
+    if (mode !== 'off') {
+      schema.push({ type: 'text', key: 'name', label: 'Prénom', hint: 'Optionnel : ajouté à la salutation.' });
+    }
+    renderControls(head, schema, values, () => onChange(values), () => {
+      renderHead();
+      onChange(values);
+    });
+  };
+  renderHead();
 
   const list = el('div', { class: 'composer-list' });
   const picker = el('rc-select', { label: 'Ajouter une section', placeholder: 'Choisir un module…', size: 's' });

@@ -7,7 +7,7 @@ import { rule, space, text } from '../engine/blocks.js';
 import { TYPE } from '../fonts.js';
 import { mountComposer } from '../ui/composer.js';
 import { fontsReady } from './morning-draw.js';
-import { sectionsOf } from './morning-model.js';
+import { formatGreeting, sectionsOf } from './morning-model.js';
 import { PARTS } from './registry.js';
 
 /** Modules that can be stacked in a vertical ticket: not the QR (asked), not dev tools. */
@@ -21,24 +21,21 @@ export default {
   label: 'Ticket du matin',
   icon: 'mug-hot',
   composable: false,
-  description: 'Ton ticket du matin, à ta façon : choisis les modules (météo, agenda, priorités, jeu…) et glisse-les dans l’ordre voulu.',
+  description: 'Ton ticket du matin, à ta façon : choisis les modules (météo, agenda, notes…) et glisse-les dans l’ordre voulu.',
 
   // `sections: null` = not composed yet: derived from the flat fields of the former morning ticket.
-  defaults: { name: '', sections: null },
+  defaults: { name: '', greeting: 'rotate', greetingText: '', sections: null },
 
   panel: (container, ctx) => mountComposer(container, { ...ctx, parts: COMPOSABLE, defaultsOf }),
 
   async blocks(v) {
     await fontsReady();
     const now = new Date();
-    const blocks = [
-      text('Matin', TYPE.section),
-      space(8),
-      text(v.name.trim() ? `Bonjour ${v.name.trim()}` : 'Bonjour', { ...TYPE.title, size: 32, align: 'center' }),
-      space(4),
-      text(longDate(now), { ...TYPE.caption, align: 'center' }),
-      rule({ style: 'zigzag', thickness: 2 }),
-    ];
+    const greet = formatGreeting(v, now);
+    const blocks = [text('Matin', TYPE.section)];
+    if (greet) blocks.push(space(8), text(greet, { ...TYPE.title, size: 32, align: 'center' }), space(4));
+    else blocks.push(space(6));
+    blocks.push(text(longDate(now), { ...TYPE.caption, align: 'center' }), rule({ style: 'zigzag', thickness: 2 }));
     const sections = sectionsOf(v, defaultsOf);
     const results = await Promise.all(
       sections.map(async (section) => {

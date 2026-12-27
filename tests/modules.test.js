@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { addSection, sectionsOf } from '../src/modules/morning-model.js';
+import { GREETINGS, addSection, formatGreeting, sectionsOf } from '../src/modules/morning-model.js';
 import { airQuality, aqiLevel, pollenLevel, uvLevel } from '../src/services/air.js';
 import { daysBetween, parseCustomLines, parseTargetDate, resolveAllCountdowns, resolveCountdown } from '../src/services/countdown.js';
 import { daylightMinutes, dayOfYear, ephemeride, formatDuration, isoWeek, seasonInfo } from '../src/services/ephemeride.js';
@@ -190,4 +190,19 @@ test('morning-model: prevents duplicate sections in addSection and sectionsOf', 
     added.map((s) => s.module),
     ['weather', 'fete', 'rebours'],
   );
+});
+
+test('morning-model: rotating, classic, custom, and disabled greetings', () => {
+  const d1 = new Date(2026, 11, 27);
+  const d2 = new Date(2026, 11, 28);
+  assert.equal(formatGreeting({ greeting: 'off', name: 'Joe' }, d1), '');
+  assert.equal(formatGreeting({ greeting: 'bonjour', name: 'Joe' }, d1), 'Bonjour Joe');
+  assert.equal(formatGreeting({ greeting: 'bonjour', name: '' }, d1), 'Bonjour');
+  assert.equal(formatGreeting({ greeting: 'custom', greetingText: 'Miaou', name: 'Joe' }, d1), 'Miaou Joe');
+
+  const g1 = formatGreeting({ greeting: 'rotate', name: 'Joe' }, d1);
+  const g2 = formatGreeting({ greeting: 'rotate', name: 'Joe' }, d2);
+  assert.ok(g1.includes('Joe') && g2.includes('Joe'));
+  assert.notEqual(g1, g2);
+  assert.ok(GREETINGS.length >= 10);
 });
