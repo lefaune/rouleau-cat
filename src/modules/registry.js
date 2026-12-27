@@ -5,6 +5,7 @@ import album from './album.js';
 import ciel from './ciel.js';
 import courses from './courses.js';
 import ephemeride from './ephemeride.js';
+import fete from './fete.js';
 import notes from './notes.js';
 import oracle from './oracle.js';
 import photo from './photo.js';
@@ -22,6 +23,7 @@ export const PARTS = [
   air,
   agenda,
   ephemeride,
+  fete,
   republicain,
   saison,
   rebours,

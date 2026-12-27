@@ -1,14 +1,19 @@
 /**
  * Carte du ciel: a 1-bit circular sky chart of tonight's constellations for the Northern hemisphere,
- * with cardinal directions and the most prominent constellations listed below. 100% offline.
+ * with cardinal directions and the most prominent constellations listed below.
+ * Resolves latitude and longitude from the typed city (or browser geolocation, falling back to Paris).
  */
 import { draw, space, text } from '../engine/blocks.js';
 import { TYPE } from '../fonts.js';
 import { visibleSky } from '../services/sky.js';
-import { header } from './brick.js';
+import { WeatherError, browserPosition, geocode } from '../services/weather.js';
+import { store } from '../store.js';
+import { header, legacyMorning } from './brick.js';
 import { fontsReady } from './morning-draw.js';
 
 const ARCHIVO = 'Archivo Black';
+const DEFAULT_PLACE = { lat: 48.85, lon: 2.35, name: 'Paris' };
+const savedCity = () => store.get('module:weather', {}).city || legacyMorning('city', '');
 
 function skyDisc(sky, dark) {
   const H = 356;
@@ -91,41 +96,51 @@ export default {
   description: 'Le ciel du soir en 1 bit : constellations visibles au-dessus de l’horizon, points cardinaux et étoiles principales.',
 
   defaults: {
+    city: savedCity(),
     hour: 22,
-    lat: 48.85,
     dark: true,
   },
 
   controls: () => [
-    { type: 'slider', key: 'hour', label: 'Heure d’observation', min: 18, max: 24, step: 1 },
     {
-      type: 'slider',
-      key: 'lat',
-      label: 'Latitude (° Nord)',
-      hint: '48,8° pour Paris, 49,6° pour Luxembourg, 43,3° pour Marseille.',
-      min: 35,
-      max: 60,
-      step: 0.5,
+      type: 'text',
+      key: 'city',
+      label: 'Ville',
+      hint: 'Vide : position du navigateur (ou Paris par défaut).',
+      placeholder: 'ex. Luxembourg',
     },
+    { type: 'slider', key: 'hour', label: 'Heure d’observation', min: 18, max: 24, step: 1 },
     { type: 'switch', key: 'dark', label: 'Ciel noir (étoiles blanches)' },
   ],
 
   async blocks(v) {
     await fontsReady();
     const hour = Math.max(18, Math.min(24, Number(v.hour) || 22));
-    const lat = Number(v.lat) || 48.85;
+    const city = String(v.city ?? '').trim();
+    let place = DEFAULT_PLACE;
+    if (city) {
+      try {
+        place = await geocode(city);
+      } catch (err) {
+        return [...header('Carte du ciel'), text(err instanceof WeatherError ? err.message : String(err), TYPE.caption)];
+      }
+    } else {
+      place = await browserPosition().catch(() => DEFAULT_PLACE);
+    }
+
     const now = new Date();
     const obs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour === 24 ? 0 : hour, 0, 0);
     if (hour === 24) obs.setDate(obs.getDate() + 1);
-    const sky = visibleSky(obs, { lat, lon: 2.35 });
+    const sky = visibleSky(obs, { lat: place.lat, lon: place.lon });
     const hLabel = hour === 24 ? '0h' : `${hour}h`;
+    const where = place.name || `${place.lat.toFixed(1).replace('.', ',')}° N`;
     const list = sky.prominent.map((c) => `${c.name} (${c.star})`).join(' · ');
 
     return [
       ...header('Carte du ciel'),
       skyDisc(sky, v.dark !== false),
       space(4),
-      text(`Ce soir à ${hLabel} · Lat. ${lat.toFixed(1).replace('.', ',')}° N`, { ...TYPE.caption, align: 'center' }),
+      text(`Ce soir à ${hLabel} · ${where}`, { ...TYPE.caption, align: 'center' }),
       space(4),
       text(list ? `Hautes ce soir : ${list}` : 'Ciel dégagé prêt à observer.', TYPE.caption),
     ];

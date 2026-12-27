@@ -59,7 +59,7 @@ const cache = new Map();
 export async function airQuality({ lat, lon }, { fetcher = fetch } = {}) {
   const key = `${lat.toFixed(2)},${lon.toFixed(2)}`;
   const cached = cache.get(key);
-  if (cached && Date.now() - cached.at < 15 * 60e3) return cached.data;
+  if (fetcher === fetch && cached && Date.now() - cached.at < 15 * 60e3) return cached.promise;
 
   const url = `https://air-quality-api.open-meteo.com/v1/air-quality?${new URLSearchParams({
     latitude: lat,
@@ -70,31 +70,37 @@ export async function airQuality({ lat, lon }, { fetcher = fetch } = {}) {
     forecast_days: 1,
   })}`;
 
-  let res;
-  try {
-    res = await fetcher(url);
-  } catch {
-    throw new WeatherError('Open-Meteo Air Quality injoignable.');
-  }
-  if (!res.ok) throw new WeatherError(`Open-Meteo Air Quality a répondu ${res.status}.`);
-  const json = await res.json();
-  const c = json.current ?? {};
-  const h = json.hourly ?? {};
+  const promise = (async () => {
+    let res;
+    try {
+      res = await fetcher(url);
+    } catch {
+      throw new WeatherError('Open-Meteo Air Quality injoignable.');
+    }
+    if (!res.ok) throw new WeatherError(`Open-Meteo Air Quality a répondu ${res.status}.`);
+    const json = await res.json();
+    const c = json.current ?? {};
+    const h = json.hourly ?? {};
 
-  const pollens = POLLENS.map(([field, name]) => {
-    const peak = Math.round(maxOf(h[field]));
-    const { level, label: severity } = pollenLevel(peak);
-    return { id: field, name, peak, level, severity };
-  }).sort((a, b) => b.peak - a.peak);
+    const pollens = POLLENS.map(([field, name]) => {
+      const peak = Math.round(maxOf(h[field]));
+      const { level, label: severity } = pollenLevel(peak);
+      return { id: field, name, peak, level, severity };
+    }).sort((a, b) => b.peak - a.peak);
 
-  const data = {
-    aqi: Math.round(Number(c.european_aqi) || 0),
-    pm25: Math.round(Number(c.pm2_5) || 0),
-    pm10: Math.round(Number(c.pm10) || 0),
-    uvNow: Math.round((Number(c.uv_index) || 0) * 10) / 10,
-    uvMax: Math.round(maxOf(h.uv_index) * 10) / 10,
-    pollens,
-  };
-  cache.set(key, { at: Date.now(), data });
-  return data;
+    return {
+      aqi: Math.round(Number(c.european_aqi) || 0),
+      pm25: Math.round(Number(c.pm2_5) || 0),
+      pm10: Math.round(Number(c.pm10) || 0),
+      uvNow: Math.round((Number(c.uv_index) || 0) * 10) / 10,
+      uvMax: Math.round(maxOf(h.uv_index) * 10) / 10,
+      pollens,
+    };
+  })().catch((err) => {
+    if (fetcher === fetch) cache.delete(key);
+    throw err;
+  });
+
+  if (fetcher === fetch) cache.set(key, { at: Date.now(), promise });
+  return promise;
 }

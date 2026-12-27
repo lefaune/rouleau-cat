@@ -34,8 +34,8 @@ The owner dropped: quote, focus, workout (Hevy), Basecamp ideas, Vinted parcel, 
 
 ## Modules
 
-weather (today/tomorrow + moon phase), air (Open-Meteo Air Quality: EAQI, UV, pollens), agenda, ephemeride, republicain (French Republican calendar), saison (seasonal fruits & vegetables), rebours (countdown with preset & custom events), courses (shopping checklist), notes (lined writing sheets), ciel (1-bit evening sky map), regle (203 dpi ruler, non-composable), qr, photo, oracle, album, signature (plant of signature), tirage. The home page ticket is the morning ticket (`morning.js`), stacking the composable ones.
+weather (today/tomorrow + moon phase), air (Open-Meteo Air Quality: EAQI, UV, pollens), agenda, ephemeride, fete (French name day), republicain (French Republican calendar), saison (seasonal fruits & vegetables), rebours (multi-event countdown), courses (shopping checklist), notes (lined writing sheets), ciel (1-bit evening sky map), regle (203 dpi ruler, non-composable), qr, photo, oracle, album, signature (plant of signature), tirage. The home page ticket is the morning ticket (`morning.js`), stacking the composable ones (no duplicate sections).
 
 - Album of the day (`src/orphee/core.js`, twin in `public/api/orphee.php`): orph.ee's public `app-catalogue.json` and a Deezer cover are fetched server-side, because orph.ee sends no CORS headers. The JS and PHP hash must agree (`tests/php.test.js`). Never read orph.ee's private data files.
 - Google Calendar feeds go through `public/api/gcal.php` (POST: the address is secret and must stay out of logs; Vite proxy `/gcal` in dev).
-- Daily/offline tickets: `ephemeride.js`, `republicain.js`, `saison.js`, `rebours.js`, `ciel.js`, `regle.js`, `signature.js`, and `tirage.js` use no network.
+- Daily/offline tickets: `fete.js`, `republicain.js`, `saison.js`, `rebours.js`, `regle.js`, `signature.js`, and `tirage.js` use no network; `ephemeride.js` and `ciel.js` geocode city names via Open-Meteo with an offline Paris fallback.

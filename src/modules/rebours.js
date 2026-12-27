@@ -1,10 +1,10 @@
 /**
- * Compte à rebours: "J − N" countdown for predetermined events (solstices, Christmas, New Year,
- * next weekend, etc.) or a custom date, with a grid of boxes to cross off each day. 100% offline.
+ * Compte à rebours: "J − N" countdown for one or more predetermined events and custom dates,
+ * sorted soonest first, with a grid of boxes to cross off each day for the next event. 100% offline.
  */
-import { draw, rule, space, text } from '../engine/blocks.js';
+import { draw, row, rule, space, text } from '../engine/blocks.js';
 import { TYPE } from '../fonts.js';
-import { PRESETS, resolveCountdown } from '../services/countdown.js';
+import { PRESETS, resolveAllCountdowns } from '../services/countdown.js';
 import { header } from './brick.js';
 
 const longDate = (d) => {
@@ -12,9 +12,13 @@ const longDate = (d) => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
+const shortDate = (d) => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+
+const formatJ = (daysLeft) =>
+  daysLeft === 0 ? 'AUJOURD’HUI' : daysLeft > 0 ? `J − ${daysLeft}` : `J + ${Math.abs(daysLeft)}`;
+
 /** Grid of crisp 1-bit squares to cross off each day (10 per row, centered). */
 function dayBoxes(count) {
-  const cols = Math.min(10, count);
   const rows = Math.ceil(count / 10);
   const size = 26;
   const gap = 8;
@@ -39,69 +43,69 @@ export default {
   label: 'Compte à rebours',
   icon: 'hourglass-half',
   group: 'bricks',
-  description: 'J − N avant un évènement prédéterminé (Noël, solstices, Nouvel An, week-end…) ou une date choisie, avec cases à barrer.',
+  description: 'J − N avant un ou plusieurs évènements (prédéterminés ou personnalisés), triés du plus proche au plus lointain.',
 
   defaults: {
-    preset: 'noel',
-    title: '',
-    date: '',
+    presets: ['noel'],
+    custom: '',
     boxes: true,
   },
 
-  controls(v) {
-    const schema = [
-      {
-        type: 'select',
-        key: 'preset',
-        label: 'Évènement',
-        refresh: true,
-        options: PRESETS.map((p) => ({ value: p.id, label: p.label })),
-      },
-    ];
-    if (v.preset === 'custom') {
-      schema.push(
-        { type: 'text', key: 'title', label: 'Nom de l’évènement', placeholder: 'ex. Vacances, Concert, Anniversaire…' },
-        { type: 'text', key: 'date', label: 'Date cible', hint: 'Format AAAA-MM-JJ ou JJ/MM/AAAA.', placeholder: '2027-07-01' },
-      );
-    }
-    schema.push({ type: 'switch', key: 'boxes', label: 'Cases à barrer (jusqu’à 60 jours)' });
-    return schema;
-  },
+  controls: () => [
+    {
+      type: 'checkboxes',
+      key: 'presets',
+      label: 'Évènements prédéterminés',
+      options: PRESETS.map((p) => ({ value: p.id, label: p.label })),
+    },
+    {
+      type: 'textarea',
+      key: 'custom',
+      label: 'Évènements personnalisés (un par ligne)',
+      hint: 'Format : Nom | JJ/MM/AAAA ou Nom | AAAA-MM-JJ. Ex. Vacances | 15/07/2027',
+      placeholder: 'Vacances | 15/07/2027\nAnniversaire | 14/05/2027',
+      rows: 4,
+    },
+    { type: 'switch', key: 'boxes', label: 'Cases à barrer pour le prochain (≤ 60 jours)' },
+  ],
 
   blocks(v) {
-    const res = resolveCountdown(v.preset, { customTitle: v.title, customDate: v.date });
-    if (!res) {
+    const events = resolveAllCountdowns(v);
+    if (!events.length) {
       return [
         ...header('Compte à rebours'),
-        text('Saisis une date valide (ex. 2027-07-01 ou 01/07/2027).', TYPE.caption),
+        text('Coche au moins un évènement ou ajoute une ligne « Nom | JJ/MM/AAAA ».', TYPE.caption),
       ];
     }
 
-    const headline =
-      res.daysLeft === 0
-        ? 'AUJOURD’HUI !'
-        : res.daysLeft > 0
-          ? `J − ${res.daysLeft}`
-          : `J + ${Math.abs(res.daysLeft)}`;
+    const [first, ...rest] = events;
+    const headline = first.daysLeft === 0 ? 'AUJOURD’HUI !' : formatJ(first.daysLeft);
     const subtitle =
-      res.daysLeft === 0
-        ? res.label
-        : res.daysLeft === 1
-          ? `Demain · ${res.label}`
-          : res.daysLeft > 0
-            ? `${res.daysLeft} jours avant ${res.label}`
-            : `Passé depuis ${Math.abs(res.daysLeft)} j · ${res.label}`;
+      first.daysLeft === 0
+        ? first.label
+        : first.daysLeft === 1
+          ? `Demain · ${first.label}`
+          : first.daysLeft > 0
+            ? `${first.daysLeft} jours avant ${first.label}`
+            : `Passé depuis ${Math.abs(first.daysLeft)} j · ${first.label}`;
 
     const blocks = [
       ...header('Compte à rebours'),
-      text(headline, { ...TYPE.title, size: 48, align: 'center' }),
+      text(headline, { ...TYPE.title, size: rest.length ? 42 : 48, align: 'center' }),
       space(2),
       text(subtitle, { ...TYPE.strong, align: 'center' }),
-      text(longDate(res.targetDate), { ...TYPE.caption, align: 'center' }),
+      text(longDate(first.targetDate), { ...TYPE.caption, align: 'center' }),
     ];
 
-    if (v.boxes !== false && res.daysLeft > 0 && res.daysLeft <= 60) {
-      blocks.push(space(4), rule({ style: 'dotted', thickness: 2, margin: 4 }), dayBoxes(res.daysLeft));
+    if (v.boxes !== false && first.daysLeft > 0 && first.daysLeft <= 60) {
+      blocks.push(space(4), rule({ style: 'dotted', thickness: 2, margin: 4 }), dayBoxes(first.daysLeft));
+    }
+
+    if (rest.length) {
+      blocks.push(space(4), rule({ style: 'dotted', thickness: 2, margin: 4 }));
+      for (const ev of rest) {
+        blocks.push(row(ev.label, formatJ(ev.daysLeft), TYPE.strong), text(shortDate(ev.targetDate), TYPE.caption));
+      }
     }
     return blocks;
   },

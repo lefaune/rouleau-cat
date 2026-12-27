@@ -1,13 +1,18 @@
 /**
  * Éphéméride: day of the year, ISO week, daylight length & daily change, season and next solstice/equinox.
- * 100% offline.
+ * Resolves latitude from the typed city (or browser geolocation, falling back to Paris offline).
  */
 import { draw, row, rule, space, text } from '../engine/blocks.js';
 import { TYPE } from '../fonts.js';
 import { ephemeride } from '../services/ephemeride.js';
 import { moonPhase } from '../services/moon.js';
-import { header } from './brick.js';
+import { WeatherError, browserPosition, geocode } from '../services/weather.js';
+import { store } from '../store.js';
+import { header, legacyMorning } from './brick.js';
 import { fontsReady, moonLine } from './morning-draw.js';
+
+const DEFAULT_PLACE = { lat: 48.85, lon: 2.35, name: 'Paris' };
+const savedCity = () => store.get('module:weather', {}).city || legacyMorning('city', '');
 
 const longDate = (d) => {
   const s = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -35,28 +40,42 @@ export default {
   description: 'Jour de l’année, semaine, durée du jour, évolution par rapport à hier, saison et prochain solstice ou équinoxe.',
 
   defaults: {
-    lat: 48.85,
-    moon: true,
+    city: savedCity(),
+    moon: false,
   },
 
   controls: () => [
     {
-      type: 'slider',
-      key: 'lat',
-      label: 'Latitude (° Nord)',
-      hint: '48,8° pour Paris, 49,6° pour Luxembourg, 43,3° pour Marseille.',
-      min: 35,
-      max: 60,
-      step: 0.5,
+      type: 'text',
+      key: 'city',
+      label: 'Ville',
+      hint: 'Sert à calculer la durée du jour. Vide : position du navigateur (ou Paris par défaut).',
+      placeholder: 'ex. Luxembourg',
     },
-    { type: 'switch', key: 'moon', label: 'Afficher la phase de la lune' },
+    {
+      type: 'switch',
+      key: 'moon',
+      label: 'Afficher la phase de la lune',
+      hint: 'Désactivé par défaut pour éviter un doublon si la météo l’affiche déjà.',
+    },
   ],
 
   async blocks(v) {
     await fontsReady();
     const today = new Date();
-    const lat = Number(v.lat) || 48.85;
-    const e = ephemeride(today, lat);
+    const city = String(v.city ?? '').trim();
+    let place = DEFAULT_PLACE;
+    if (city) {
+      try {
+        place = await geocode(city);
+      } catch (err) {
+        return [...header('Éphéméride'), text(err instanceof WeatherError ? err.message : String(err), TYPE.caption)];
+      }
+    } else {
+      place = await browserPosition().catch(() => DEFAULT_PLACE);
+    }
+
+    const e = ephemeride(today, place.lat);
     const delta = e.deltaMin > 0 ? `+${e.deltaMin} min` : e.deltaMin < 0 ? `${e.deltaMin} min` : 'stable';
     const blocks = [
       ...header('Éphéméride'),
@@ -70,7 +89,7 @@ export default {
       rule({ style: 'dotted', thickness: 2, margin: 4 }),
       row(e.nextEvent, e.daysUntil === 0 ? 'aujourd’hui' : `dans ${e.daysUntil} j`, TYPE.caption),
     ];
-    if (v.moon !== false) blocks.push(space(4), moonLine(moonPhase(today)));
+    if (v.moon) blocks.push(space(4), moonLine(moonPhase(today)));
     return blocks;
   },
 };

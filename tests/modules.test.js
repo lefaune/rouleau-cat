@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { addSection, sectionsOf } from '../src/modules/morning-model.js';
 import { airQuality, aqiLevel, pollenLevel, uvLevel } from '../src/services/air.js';
-import { daysBetween, parseTargetDate, resolveCountdown } from '../src/services/countdown.js';
+import { daysBetween, parseCustomLines, parseTargetDate, resolveAllCountdowns, resolveCountdown } from '../src/services/countdown.js';
 import { daylightMinutes, dayOfYear, ephemeride, formatDuration, isoWeek, seasonInfo } from '../src/services/ephemeride.js';
+import { FETES, feteOf } from '../src/services/fete.js';
 import { toRepublican, toRoman } from '../src/services/republicain.js';
 import { produceForMonth, SEASONS_DATA } from '../src/services/saison.js';
 import { CONSTELLATIONS, projectSky, visibleSky } from '../src/services/sky.js';
@@ -135,4 +137,57 @@ test('countdown: resolves presets, weekend, and custom dates', () => {
   assert.equal(custom.daysLeft, 14);
   assert.equal(parseTargetDate('invalid'), null);
   assert.equal(daysBetween(new Date(2026, 2, 28), new Date(2026, 2, 30)), 2); // across DST
+
+  // Multi-event countdown: multiple presets + multiple custom lines sorted soonest first
+  const parsed = parseCustomLines('Vacances | 15/01/2027\nAnniversaire : 2027-01-03\nligne invalide', from);
+  assert.equal(parsed.length, 2);
+  const all = resolveAllCountdowns(
+    { presets: ['noel', 'nouvel_an'], custom: 'Vacances | 15/01/2027\nAnniversaire | 03/01/2027' },
+    from,
+  );
+  assert.deepEqual(
+    all.map((e) => e.label),
+    ['Nouvel An', 'Anniversaire', 'Vacances', 'Noël'],
+  );
+});
+
+test('fete: covers all 366 days with known name days', () => {
+  const monthDays = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  assert.equal(FETES.length, 12);
+  FETES.forEach((m, i) => {
+    assert.equal(m.length, monthDays[i], `month ${i + 1}`);
+    assert.ok(m.every((name) => typeof name === 'string' && name.length > 0));
+  });
+  assert.equal(feteOf(new Date(2026, 11, 27)), 'Jean');
+  assert.equal(feteOf(new Date(2026, 1, 14)), 'Valentin');
+  assert.equal(feteOf(new Date(2024, 1, 29)), 'Auguste');
+});
+
+test('morning-model: prevents duplicate sections in addSection and sectionsOf', () => {
+  const defaultsOf = (id) => ({ weather: {}, fete: {}, rebours: {} }[id] ?? null);
+  let sections = sectionsOf(
+    {
+      sections: [
+        { uid: 'a', module: 'weather', values: {} },
+        { uid: 'b', module: 'weather', values: {} },
+        { uid: 'c', module: 'fete', values: {} },
+      ],
+    },
+    defaultsOf,
+  );
+  assert.deepEqual(
+    sections.map((s) => s.module),
+    ['weather', 'fete'],
+  );
+
+  // Adding an already-present module is a no-op
+  const same = addSection(sections, 'weather', {});
+  assert.equal(same, sections);
+
+  // Adding a new module succeeds once
+  const added = addSection(sections, 'rebours', {});
+  assert.deepEqual(
+    added.map((s) => s.module),
+    ['weather', 'fete', 'rebours'],
+  );
 });

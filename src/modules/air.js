@@ -70,7 +70,8 @@ export default {
         aqiGauge(aqi.level),
         space(4),
         row(`UV max : ${data.uvMax}`, uv.label, TYPE.body),
-        row(`PM2.5 : ${data.pm25} µg/m³`, `PM10 : ${data.pm10} µg/m³`, TYPE.caption),
+        row('Particules PM2.5', `${data.pm25} µg/m³`, TYPE.caption),
+        row('Particules PM10', `${data.pm10} µg/m³`, TYPE.caption),
       ];
 
       if (v.pollens !== false) {

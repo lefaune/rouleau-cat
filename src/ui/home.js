@@ -13,6 +13,7 @@ const CATS = {
   air: ['Quotidien', 'jupiter'],
   agenda: ['Quotidien', 'soleil'],
   ephemeride: ['Astronomie', 'soleil'],
+  fete: ['Quotidien', 'annuelle'],
   republicain: ['Herbier', 'annuelle'],
   saison: ['Herbier', 'feuille'],
   rebours: ['Quotidien', 'saturne'],

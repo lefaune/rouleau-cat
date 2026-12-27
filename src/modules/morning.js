@@ -39,16 +39,20 @@ export default {
       text(longDate(now), { ...TYPE.caption, align: 'center' }),
       rule({ style: 'zigzag', thickness: 2 }),
     ];
-    for (const section of sectionsOf(v, defaultsOf)) {
-      const mod = COMPOSABLE.find((m) => m.id === section.module);
-      // One failing section (network, bad address…) must not take the whole ticket down.
-      try {
-        blocks.push(space(6), ...(await mod.blocks(section.values)));
-      } catch (err) {
-        console.error(err);
-        blocks.push(space(6), text(`${mod.label} : ${err.message ?? err}`, TYPE.caption));
-      }
-    }
+    const sections = sectionsOf(v, defaultsOf);
+    const results = await Promise.all(
+      sections.map(async (section) => {
+        const mod = COMPOSABLE.find((m) => m.id === section.module);
+        // One failing section (network, bad address…) must not take the whole ticket down.
+        try {
+          return await mod.blocks(section.values);
+        } catch (err) {
+          console.error(err);
+          return [text(`${mod.label} : ${err.message ?? err}`, TYPE.caption)];
+        }
+      }),
+    );
+    for (const part of results) blocks.push(space(6), ...part);
     return blocks;
   },
 };

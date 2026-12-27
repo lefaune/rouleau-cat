@@ -47,14 +47,21 @@ const places = new Map();
 export async function geocode(city) {
   const key = city.trim().toLowerCase();
   if (!places.has(key)) {
-    const res = await json(
+    const req = json(
       `https://geocoding-api.open-meteo.com/v1/search?${new URLSearchParams({ name: city.trim(), count: 1, language: 'fr' })}`,
       'La recherche de ville',
-    );
-    const hit = res.results?.[0];
-    places.set(key, hit ? { lat: hit.latitude, lon: hit.longitude, name: hit.name } : null);
+    )
+      .then((res) => {
+        const hit = res.results?.[0];
+        return hit ? { lat: hit.latitude, lon: hit.longitude, name: hit.name } : null;
+      })
+      .catch((err) => {
+        places.delete(key);
+        throw err;
+      });
+    places.set(key, req);
   }
-  const place = places.get(key);
+  const place = await places.get(key);
   if (!place) throw new WeatherError(`Ville introuvable : ${city}.`);
   return place;
 }
@@ -68,8 +75,8 @@ const forecasts = new Map();
 export async function forecast({ lat, lon }) {
   const key = `${lat.toFixed(2)},${lon.toFixed(2)}`;
   const cached = forecasts.get(key);
-  if (cached && Date.now() - cached.at < 10 * 60e3) return cached.data;
-  const res = await json(
+  if (cached && Date.now() - cached.at < 10 * 60e3) return cached.promise;
+  const promise = json(
     `https://api.open-meteo.com/v1/forecast?${new URLSearchParams({
       latitude: lat,
       longitude: lon,
@@ -80,24 +87,30 @@ export async function forecast({ lat, lon }) {
       forecast_days: 2,
     })}`,
     'Open-Meteo',
-  );
-  const d = res.daily;
-  const dayOf = (i) => ({
-    code: d.weather_code[i],
-    tMax: Math.round(d.temperature_2m_max[i]),
-    tMin: Math.round(d.temperature_2m_min[i]),
-    rain: d.precipitation_probability_max[i],
-    wind: Math.round(d.wind_speed_10m_max[i]),
-    sunrise: d.sunrise[i].slice(11, 16),
-    sunset: d.sunset[i].slice(11, 16),
-    hours: [9, 14, 19].map((h) => ({ h, t: Math.round(res.hourly.temperature_2m[i * 24 + h]) })),
-  });
-  const data = {
-    today: { ...dayOf(0), tNow: Math.round(res.current.temperature_2m) },
-    tomorrow: dayOf(1),
-  };
-  forecasts.set(key, { at: Date.now(), data });
-  return data;
+  )
+    .then((res) => {
+      const d = res.daily;
+      const dayOf = (i) => ({
+        code: d.weather_code[i],
+        tMax: Math.round(d.temperature_2m_max[i]),
+        tMin: Math.round(d.temperature_2m_min[i]),
+        rain: d.precipitation_probability_max[i],
+        wind: Math.round(d.wind_speed_10m_max[i]),
+        sunrise: d.sunrise[i].slice(11, 16),
+        sunset: d.sunset[i].slice(11, 16),
+        hours: [9, 14, 19].map((h) => ({ h, t: Math.round(res.hourly.temperature_2m[i * 24 + h]) })),
+      });
+      return {
+        today: { ...dayOf(0), tNow: Math.round(res.current.temperature_2m) },
+        tomorrow: dayOf(1),
+      };
+    })
+    .catch((err) => {
+      forecasts.delete(key);
+      throw err;
+    });
+  forecasts.set(key, { at: Date.now(), promise });
+  return promise;
 }
 
 /** WMO weather code → drawing kind + French label. */

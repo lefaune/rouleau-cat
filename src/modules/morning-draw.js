@@ -11,8 +11,9 @@ const BODY_BOLD = '700 22px "Atkinson Hyperlegible"';
 const TITLE = '44px "Archivo Black"';
 const LINE = 26;
 
-/** Fonts must be loaded before measuring text. */
-export const fontsReady = () => Promise.all([MONO, BODY, BODY_BOLD, TITLE].map((f) => document.fonts.load(f)));
+/** Fonts must be loaded before measuring text. Memoized after first load. */
+let readyPromise;
+export const fontsReady = () => (readyPromise ??= Promise.all([MONO, BODY, BODY_BOLD, TITLE].map((f) => document.fonts.load(f))));
 
 const scratch = document.createElement('canvas').getContext('2d');
 

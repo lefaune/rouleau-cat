@@ -31,6 +31,7 @@ export const MODULES = [
   part('air'),
   part('agenda'),
   part('ephemeride'),
+  part('fete'),
   part('republicain'),
   part('saison'),
   part('rebours'),

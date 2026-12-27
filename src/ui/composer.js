@@ -26,6 +26,7 @@ const iconButton = (icon, label, onClick) => {
  */
 export function mountComposer(container, { values, onChange, parts, defaultsOf }) {
   // First visit with the composer: the old flat settings are turned into sections, once and for all.
+  const needsMigration = !Array.isArray(values.sections);
   let sections = sectionsOf(values, defaultsOf);
   const open = new Set(); // uids of the cards whose settings are unfolded
   const byId = (id) => parts.find((m) => m.id === id);
@@ -34,19 +35,31 @@ export function mountComposer(container, { values, onChange, parts, defaultsOf }
     values.sections = sections;
     onChange(values);
   };
-  commit();
+  if (needsMigration) commit();
 
   const head = el('div', { class: 'rc-stack rc-gap-l' });
   renderControls(head, [{ type: 'text', key: 'name', label: 'Prénom', hint: 'Optionnel : « Bonjour Prénom ».' }], values, () => onChange(values));
 
   const list = el('div', { class: 'composer-list' });
   const picker = el('rc-select', { label: 'Ajouter une section', placeholder: 'Choisir un module…', size: 's' });
-  for (const m of parts) picker.append(el('rc-option', { value: m.id }, [m.label]));
+  const allAdded = el('p', { class: 'composer-empty', hidden: true }, ['Toutes les sections disponibles sont déjà ajoutées.']);
+
+  function refreshPicker() {
+    const used = new Set(sections.map((s) => s.module));
+    const available = parts.filter((m) => !used.has(m.id));
+    picker.replaceChildren(...available.map((m) => el('rc-option', { value: m.id }, [m.label])));
+    picker.value = '';
+    picker.hidden = available.length === 0;
+    allAdded.hidden = available.length > 0;
+  }
+
   picker.addEventListener('change', () => {
     const mod = byId(picker.value);
-    if (!mod) return;
+    if (!mod || sections.some((s) => s.module === mod.id)) return;
     // A new section starts from what you already set in that module's own page (API keys, addresses…).
-    sections = addSection(sections, mod.id, store.get(`module:${mod.id}`, mod.defaults));
+    const next = addSection(sections, mod.id, store.get(`module:${mod.id}`, mod.defaults));
+    if (next === sections) return;
+    sections = next;
     const uid = sections.at(-1).uid;
     open.add(uid);
     picker.value = '';
@@ -54,7 +67,7 @@ export function mountComposer(container, { values, onChange, parts, defaultsOf }
     paint();
   });
 
-  container.replaceChildren(head, list, picker);
+  container.replaceChildren(head, list, picker, allAdded);
 
   /* ---------- Settings of one section ---------- */
 
@@ -86,10 +99,21 @@ export function mountComposer(container, { values, onChange, parts, defaultsOf }
     const mod = byId(inst.module);
     const settings = el('div', { class: 'rc-stack rc-gap-l' });
     const details = el('rc-details', { summary: 'Réglages', appearance: 'plain', size: 's' }, [settings]);
-    details.toggleAttribute('open', open.has(inst.uid));
-    details.addEventListener('rc-show', () => open.add(inst.uid));
+    let mounted = false;
+    const ensureMounted = () => {
+      if (mounted) return;
+      mounted = true;
+      mountSettings(settings, mod, inst);
+    };
+    if (open.has(inst.uid)) {
+      details.toggleAttribute('open', true);
+      ensureMounted();
+    }
+    details.addEventListener('rc-show', () => {
+      open.add(inst.uid);
+      ensureMounted();
+    });
     details.addEventListener('rc-hide', () => open.delete(inst.uid));
-    mountSettings(settings, mod, inst);
 
     const grip = el('span', { class: 'composer-grip', title: 'Glisser pour déplacer' }, [el('rc-icon', { name: 'grip-vertical', label: 'Déplacer' })]);
     const bar = el('div', { class: 'composer-bar' }, [
@@ -152,6 +176,7 @@ export function mountComposer(container, { values, onChange, parts, defaultsOf }
   function paint() {
     list.replaceChildren(...sections.map(card));
     if (!sections.length) list.append(el('p', { class: 'composer-empty' }, ['Aucune section : ajoute-en une ci-dessous.']));
+    refreshPicker();
   }
   paint();
 }

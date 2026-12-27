@@ -36,10 +36,12 @@ const $ = (sel) => document.querySelector(sel);
 
 const debounce = (fn, ms) => {
   let t;
-  return (...args) => {
+  const wrapped = (...args) => {
     clearTimeout(t);
     t = setTimeout(() => fn(...args), ms);
   };
+  wrapped.cancel = () => clearTimeout(t);
+  return wrapped;
 };
 
 /* ---------- Colour scheme follows the OS ---------- */
@@ -86,9 +88,19 @@ if (store.user) {
 }
 
 let home = null;
+/** Last rendered bitmap per module id, keyed by day + values, so switching tabs is instant. */
+const bitmapCache = new Map();
+const cacheKey = (mod, values) => (mod.transient?.length ? null : `${new Date().toDateString()}|${JSON.stringify(values)}`);
+
+function paintHome(bitmap) {
+  state.homeBitmap = bitmap;
+  bitmap.toCanvas(home.canvas);
+  home.meta.textContent = `${bitmap.height} px · ${Math.round(dotsToMm(bitmap.height))} mm · ~${Math.max(1, Math.round(estimatePrintSeconds(bitmap.height)))} s`;
+}
 
 /** Home: the ticket of the day (the morning ticket as composed by this user) and the index of modules. */
 async function showHome() {
+  scheduleRender.cancel();
   state.module = null;
   $('#account').hidden = true;
   $('.workspace').hidden = true;
@@ -105,11 +117,16 @@ async function showHome() {
   const id = ++state.renderId;
   try {
     const values = store.get(`module:${MORNING.id}`, MORNING.defaults);
+    const key = cacheKey(MORNING, values);
+    const hit = bitmapCache.get(MORNING.id);
+    if (key && hit?.key === key) {
+      paintHome(hit.bitmap);
+      return;
+    }
     const bitmap = await renderTicket(await buildTicket(MORNING, values));
     if (id !== state.renderId) return;
-    state.homeBitmap = bitmap;
-    bitmap.toCanvas(home.canvas);
-    home.meta.textContent = `${bitmap.height} px · ${Math.round(dotsToMm(bitmap.height))} mm · ~${Math.max(1, Math.round(estimatePrintSeconds(bitmap.height)))} s`;
+    if (key) bitmapCache.set(MORNING.id, { key, bitmap });
+    paintHome(bitmap);
   } catch (err) {
     console.error(err);
     home.status.textContent = `Rendu impossible : ${err.message}`;
@@ -128,6 +145,7 @@ function persist(mod, values) {
 }
 
 function selectModule(id) {
+  scheduleRender.cancel();
   if (id === 'compte' && store.user) {
     state.module = null;
     state.renderId++;
@@ -151,7 +169,7 @@ function selectModule(id) {
   $('#module-description').textContent = mod.description ?? '';
   document.title = `${mod.label} · Miaouleau`;
   renderModuleControls();
-  scheduleRender();
+  render();
 }
 
 /**
@@ -162,6 +180,8 @@ async function renderModuleControls() {
   const mod = state.module;
   const container = $('#module-controls');
   if (mod.panel) {
+    $('#module-source-card').hidden = true;
+    $('#module-layers-card').hidden = true;
     mod.panel(container, {
       values: state.values,
       onChange: (values) => {
@@ -189,13 +209,18 @@ async function renderModuleControls() {
   }
   let schema = mod.controls ?? [];
   if (typeof schema === 'function') {
-    container.replaceChildren(Object.assign(document.createElement('rc-spinner'), {}));
-    try {
-      schema = await schema(state.values);
-    } catch (err) {
-      schema = [{ type: 'callout', variant: 'danger', text: err.message ?? String(err) }];
+    const result = schema(state.values);
+    if (result instanceof Promise) {
+      container.replaceChildren(Object.assign(document.createElement('rc-spinner'), {}));
+      try {
+        schema = await result;
+      } catch (err) {
+        schema = [{ type: 'callout', variant: 'danger', text: err.message ?? String(err) }];
+      }
+      if (state.module !== mod) return; // user switched module meanwhile
+    } else {
+      schema = result;
     }
-    if (state.module !== mod) return; // user switched module meanwhile
   }
   renderControls(
     container,
@@ -215,18 +240,30 @@ async function renderModuleControls() {
 /* ---------- Rendering ---------- */
 
 async function render() {
-  if (!state.module) return; // back on the home page
+  const mod = state.module;
+  if (!mod) return; // back on the home page
   const id = ++state.renderId;
   const spinner = $('#rendering');
+  const key = cacheKey(mod, state.values);
+  const hit = bitmapCache.get(mod.id);
+  if (key && hit?.key === key) {
+    spinner.hidden = true;
+    state.bitmap = hit.bitmap;
+    showPreview(hit.bitmap, mod.turn?.(state.values));
+    editor.sync();
+    updateMeta(hit.bitmap);
+    return;
+  }
   spinner.hidden = false;
   try {
-    const blocks = await buildTicket(state.module, state.values);
+    const blocks = await buildTicket(mod, state.values);
     const bitmap = await renderTicket(blocks);
     // Free layers (text, stickers) are burnt into the bitmap itself, so print, PNG and ⌘P include them.
-    if (state.module.layers) await applyLayers(bitmap, state.module.layers(state.values));
+    if (mod.layers) await applyLayers(bitmap, mod.layers(state.values));
     if (id !== state.renderId) return; // a newer render started meanwhile
+    if (key) bitmapCache.set(mod.id, { key, bitmap });
     state.bitmap = bitmap;
-    showPreview(bitmap, state.module.turn?.(state.values));
+    showPreview(bitmap, mod.turn?.(state.values));
     editor.sync();
     updateMeta(bitmap);
   } catch (err) {

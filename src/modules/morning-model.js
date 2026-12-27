@@ -26,12 +26,18 @@ export function sectionsOf(values, defaultsOf) {
   let list;
   if (Array.isArray(values.sections)) list = values.sections;
   else list = defaultSections();
+  const seen = new Set();
   return list
-    .filter((s) => s && defaultsOf(s.module))
+    .filter((s) => {
+      if (!s || !defaultsOf(s.module) || seen.has(s.module)) return false;
+      seen.add(s.module);
+      return true;
+    })
     .map((s) => ({ uid: s.uid ?? newUid(), module: s.module, values: { ...defaultsOf(s.module), ...(s.values ?? {}) } }));
 }
 
-export const addSection = (sections, module, values) => [...sections, { uid: newUid(), module, values }];
+export const addSection = (sections, module, values) =>
+  sections.some((s) => s.module === module) ? sections : [...sections, { uid: newUid(), module, values }];
 
 export const removeSection = (sections, uid) => sections.filter((s) => s.uid !== uid);
 

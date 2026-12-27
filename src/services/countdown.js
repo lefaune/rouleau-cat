@@ -15,7 +15,6 @@ export const PRESETS = [
   { id: 'halloween', label: 'Halloween', month: 9, day: 31 },
   { id: 'hiver', label: 'Solstice d’hiver', month: 11, day: 21 },
   { id: 'noel', label: 'Noël', month: 11, day: 25 },
-  { id: 'custom', label: 'Évènement personnalisé…' },
 ];
 
 const utcDay = (y, m, d) => Date.UTC(y, m, d);
@@ -58,7 +57,8 @@ export function resolveCountdown(presetId, { from = new Date(), customTitle = ''
     return { label: 'Week-end', targetDate: target, daysLeft: add };
   }
 
-  const preset = PRESETS.find((p) => p.id === presetId && p.month !== undefined) ?? PRESETS[1];
+  const preset = PRESETS.find((p) => p.id === presetId && p.month !== undefined);
+  if (!preset) return null;
   let target = new Date(from.getFullYear(), preset.month, preset.day);
   if (daysBetween(from, target) < 0) {
     target = new Date(from.getFullYear() + 1, preset.month, preset.day);
@@ -68,4 +68,60 @@ export function resolveCountdown(presetId, { from = new Date(), customTitle = ''
     targetDate: target,
     daysLeft: daysBetween(from, target),
   };
+}
+
+/**
+ * Parse multi-line custom events: "Vacances | 2027-07-01", "Anniversaire : 14/05/2027", etc.
+ */
+export function parseCustomLines(raw, from = new Date()) {
+  const out = [];
+  for (const line of String(raw ?? '').split('\n')) {
+    const s = line.trim();
+    if (!s) continue;
+    const dateMatch = s.match(/(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/.]\d{1,2}[/.]\d{4})/);
+    if (!dateMatch) continue;
+    const target = parseTargetDate(dateMatch[1]);
+    if (!target) continue;
+    const label = s
+      .replace(dateMatch[0], '')
+      .replace(/^[\s|:;—–-]+|[\s|:;—–-]+$/g, '')
+      .trim() || 'Évènement';
+    out.push({ label, targetDate: target, daysLeft: daysBetween(from, target) });
+  }
+  return out;
+}
+
+/**
+ * Resolve all selected presets + custom event lines, sorted soonest upcoming first.
+ * Also supports legacy single-event values ({ preset, title, date }).
+ */
+export function resolveAllCountdowns(values = {}, from = new Date()) {
+  const list = [];
+  const presetIds = Array.isArray(values.presets)
+    ? values.presets
+    : values.preset && values.preset !== 'custom'
+      ? [values.preset]
+      : [];
+
+  for (const id of presetIds) {
+    const item = resolveCountdown(id, { from });
+    if (item) list.push(item);
+  }
+
+  if (values.custom) {
+    list.push(...parseCustomLines(values.custom, from));
+  }
+  if (values.preset === 'custom' && values.date) {
+    const legacy = resolveCountdown('custom', { from, customTitle: values.title, customDate: values.date });
+    if (legacy) list.push(legacy);
+  }
+
+  // Upcoming events first (soonest to farthest), then past events (most recent first).
+  list.sort((a, b) => {
+    const aPast = a.daysLeft < 0 ? 1 : 0;
+    const bPast = b.daysLeft < 0 ? 1 : 0;
+    if (aPast !== bPast) return aPast - bPast;
+    return aPast ? b.daysLeft - a.daysLeft : a.daysLeft - b.daysLeft;
+  });
+  return list;
 }
