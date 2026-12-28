@@ -9,16 +9,29 @@ import './styles.css';
 
 import { PAPERS, PRINT_WIDTH, dotsToMm, estimatePrintSeconds, mmToDots } from './engine/constants.js';
 import { renderTicket } from './engine/render.js';
+import { SAVEABLE_PARTS, buildCustomTicket, defaultsOfPart, isSaveableModule } from './modules/custom-ticket.js';
 import { MODULES, buildTicket } from './modules/index.js';
+import {
+  addTicket,
+  createTicket,
+  duplicateTicket,
+  normalizeTickets,
+  removeTicket,
+  ticketSlug,
+  ticketTitle,
+  updateTicket,
+} from './modules/tickets-model.js';
 import { BlePrinter, isBluetoothAvailable } from './print/bluetooth.js';
 import { DEFAULT_DARKNESS } from './print/cat.js';
 import { downloadPNG } from './print/system.js';
 import { applyLayers } from './engine/layers.js';
 import { showAccount, showSignIn } from './ui/account.js';
+import { confirmAction } from './ui/confirm.js';
 import { renderControls } from './ui/controls.js';
 import { createEditor } from './ui/editor.js';
 import { mountHome } from './ui/home.js';
 import { select as selectLayer } from './ui/studio.js';
+import { mountTicketComposer } from './ui/ticket-composer.js';
 import { store } from './store.js';
 
 // Who is signed in, and their settings from the server: before anything reads a setting.
@@ -87,6 +100,81 @@ if (store.user) {
   $('#account-link').hidden = false;
 }
 
+/* ---------- Custom tickets ---------- */
+
+const getTickets = () => normalizeTickets(store.get('tickets', { items: [] }), defaultsOfPart);
+const saveTickets = (items) => store.set('tickets', { items });
+const findTicket = (id) => getTickets().find((t) => t.id === id) ?? null;
+
+async function renderCustomTicketBitmap(ticket) {
+  const cacheId = `ticket:${ticket.id}`;
+  const key = `${new Date().toDateString()}|${JSON.stringify(ticket)}`;
+  const hit = bitmapCache.get(cacheId);
+  if (hit?.key === key) return hit.bitmap;
+  const bitmap = await renderTicket(await buildCustomTicket(ticket));
+  bitmapCache.set(cacheId, { key, bitmap });
+  return bitmap;
+}
+
+async function printCustomTicket(ticket, btn) {
+  btn.loading = true;
+  try {
+    setStatus(`Préparation de « ${ticketTitle(ticket)} »…`);
+    const bitmap = await renderCustomTicketBitmap(ticket);
+    await sendToPrinter(bitmap, btn);
+  } catch (err) {
+    console.error(err);
+    setStatus(`Rendu impossible : ${err.message}`, 'danger');
+    btn.loading = false;
+  }
+}
+
+function createAndOpenTicket(opts) {
+  const ticket = createTicket(opts);
+  saveTickets(addTicket(getTickets(), ticket));
+  location.hash = `ticket/${encodeURIComponent(ticket.id)}`;
+}
+
+async function deleteCustomTicket(ticket, { returnHome = false } = {}) {
+  const ok = await confirmAction({
+    title: `Supprimer « ${ticketTitle(ticket)} » ?`,
+    body: 'Ce ticket sera définitivement supprimé de ta liste.',
+    confirmLabel: 'Supprimer',
+    cancelLabel: 'Annuler',
+  });
+  if (!ok) return;
+  saveTickets(removeTicket(getTickets(), ticket.id));
+  bitmapCache.delete(`ticket:${ticket.id}`);
+  if (returnHome) {
+    location.hash = '';
+  } else if (home) {
+    home.renderTickets(getTickets());
+  }
+}
+
+function customTicketModule(ticket) {
+  return {
+    id: `ticket:${ticket.id}`,
+    isCustomTicket: true,
+    ticketId: ticket.id,
+    label: ticketTitle(ticket),
+    description: 'Ticket personnalisé : combine un ou plusieurs modules avec leurs propres réglages, à imprimer individuellement.',
+    panel: (container, ctx) =>
+      mountTicketComposer(container, {
+        ...ctx,
+        parts: SAVEABLE_PARTS,
+        defaultsOf: defaultsOfPart,
+        onDuplicate: () => {
+          const copy = duplicateTicket(ctx.values);
+          saveTickets(addTicket(getTickets(), copy));
+          location.hash = `ticket/${encodeURIComponent(copy.id)}`;
+        },
+        onDelete: () => deleteCustomTicket(ctx.values, { returnHome: true }),
+      }),
+    build: (v) => buildCustomTicket(v),
+  };
+}
+
 let home = null;
 /** Last rendered bitmap per module id, keyed by day + values, so switching tabs is instant. */
 const bitmapCache = new Map();
@@ -98,7 +186,7 @@ function paintHome(bitmap) {
   home.meta.textContent = `${bitmap.height} px · ${Math.round(dotsToMm(bitmap.height))} mm · ~${Math.max(1, Math.round(estimatePrintSeconds(bitmap.height)))} s`;
 }
 
-/** Home: the ticket of the day (the morning ticket as composed by this user) and the index of modules. */
+/** Home: the ticket of the day (the morning ticket as composed by this user), custom tickets, and the index of modules. */
 async function showHome() {
   scheduleRender.cancel();
   state.module = null;
@@ -109,11 +197,23 @@ async function showHome() {
   main.hidden = false;
   document.title = 'Miaouleau';
   if (!home) {
-    home = mountHome(main, { modules: MODULES });
+    home = mountHome(main, {
+      modules: MODULES,
+      canPrint: isBluetoothAvailable(),
+      onNewTicket: () => createAndOpenTicket({ title: 'Nouveau ticket' }),
+      onPrintTicket: (ticket, btn) => printCustomTicket(ticket, btn),
+      onDuplicateTicket: (ticket) => {
+        const copy = duplicateTicket(ticket);
+        saveTickets(addTicket(getTickets(), copy));
+        home.renderTickets(getTickets());
+      },
+      onDeleteTicket: (ticket) => deleteCustomTicket(ticket),
+    });
     home.printButton.addEventListener('click', () => sendToPrinter(state.homeBitmap, home.printButton));
     home.status.textContent = $('#ble-status').textContent;
     if (!isBluetoothAvailable()) home.printButton.disabled = true;
   }
+  home.renderTickets(getTickets());
   const id = ++state.renderId;
   try {
     const values = store.get(`module:${MORNING.id}`, MORNING.defaults);
@@ -136,6 +236,19 @@ async function showHome() {
 /** Values a module flags `transient` (a photo…) live for the session only: never written to localStorage. */
 const sessionStash = {};
 function persist(mod, values) {
+  if (mod.isCustomTicket) {
+    const patch = {
+      title: values.title,
+      showHeader: Boolean(values.showHeader),
+      showDate: Boolean(values.showDate),
+      sections: values.sections ?? [],
+    };
+    saveTickets(updateTicket(getTickets(), mod.ticketId, patch));
+    const title = ticketTitle(values);
+    $('#module-title').textContent = title;
+    document.title = `${title} · Miaouleau`;
+    return;
+  }
   const rest = { ...values };
   for (const key of mod.transient ?? []) {
     (sessionStash[mod.id] ??= {})[key] = rest[key];
@@ -155,12 +268,36 @@ function selectModule(id) {
     document.title = 'Compte · Miaouleau';
     return showAccount($('#account'), store.user, () => store.signOut());
   }
+  if (id.startsWith('ticket/')) {
+    const ticketId = decodeURIComponent(id.slice('ticket/'.length));
+    const ticket = findTicket(ticketId);
+    if (!ticket) return showHome();
+    const mod = customTicketModule(ticket);
+    $('#account').hidden = true;
+    $('#home').hidden = true;
+    $('.workspace').hidden = false;
+    $('#print-actions').hidden = false;
+    $('#back-link').textContent = '← Accueil';
+    $('#save-ticket-wrap').hidden = true;
+    state.renderId++;
+    state.module = mod;
+    state.values = ticket;
+    selectLayer(null);
+    $('#module-title').textContent = mod.label;
+    $('#module-description').textContent = mod.description;
+    document.title = `${mod.label} · Miaouleau`;
+    renderModuleControls();
+    render();
+    return;
+  }
   const mod = MODULES.find((m) => m.id === id && !m.soon);
   if (!mod) return showHome();
   $('#account').hidden = true;
   $('#home').hidden = true;
   $('.workspace').hidden = false;
   $('#print-actions').hidden = false;
+  $('#back-link').textContent = '← Tous les modules';
+  $('#save-ticket-wrap').hidden = !isSaveableModule(mod);
   state.renderId++; // a home render still running must not draw over this page
   state.module = mod;
   state.values = { ...store.get(`module:${mod.id}`, mod.defaults), ...sessionStash[mod.id] };
@@ -407,8 +544,18 @@ function afterPrint() {
 const fileName = () => {
   const d = new Date();
   const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
-  return `miaouleau-${state.module.id}-${stamp}.png`;
+  const slug = state.module.isCustomTicket ? `ticket-${ticketSlug(state.values)}` : state.module.id;
+  return `miaouleau-${slug}-${stamp}.png`;
 };
+
+$('#btn-save-ticket').addEventListener('click', () => {
+  const mod = state.module;
+  if (!mod || mod.isCustomTicket || !isSaveableModule(mod)) return;
+  createAndOpenTicket({
+    title: mod.label,
+    sections: [{ module: mod.id, values: state.values }],
+  });
+});
 
 $('#btn-png').addEventListener('click', async () => {
   if (!state.bitmap) return;

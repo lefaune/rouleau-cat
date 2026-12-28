@@ -633,3 +633,230 @@ main {
   grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr));
   gap: var(--rc-space-2xs);
 }
+
+/* ---------- Custom tickets ("Mes tickets") ---------- */
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  inline-size: 1px !important;
+  block-size: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.home-right {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rc-space-2xl);
+}
+
+.home-tickets-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--rc-space-s);
+  margin-block-end: var(--rc-space-s);
+}
+
+.home-tickets-head .home-label {
+  margin: 0;
+}
+
+.home-tickets-empty {
+  padding: var(--rc-space-m);
+  border: var(--rc-border-width-m) dashed var(--rc-color-line);
+  background: var(--rc-color-surface-default);
+  font-size: var(--rc-font-size-s);
+  color: var(--rc-color-text-quiet);
+}
+
+.home-tickets-empty p {
+  margin: 0;
+}
+
+.home-tickets-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--rc-space-m);
+}
+
+.home-ticket-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--rc-space-m);
+  block-size: 100%;
+  padding: var(--rc-space-m);
+  border: var(--rc-border-width-m) solid var(--rc-color-line);
+  border-block-start-width: 10px;
+  border-block-start-color: var(--rc-color-brand-fill-loud);
+  background: var(--rc-color-surface-default);
+}
+
+.home-ticket-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rc-space-2xs);
+}
+
+.home-ticket-title {
+  margin: 0;
+  font-family: 'Archivo Black', var(--rc-font-family-heading);
+  font-size: var(--rc-font-size-l);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.home-ticket-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.home-ticket-title a:hover {
+  text-decoration: underline;
+}
+
+.home-ticket-title a:focus-visible {
+  outline: 3px solid var(--rc-color-focus);
+  outline-offset: 2px;
+}
+
+.home-ticket-summary {
+  margin: 0;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: var(--rc-font-size-xs);
+  color: var(--rc-color-text-quiet);
+  line-height: 1.4;
+}
+
+.home-ticket-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rc-space-xs);
+  padding-block-start: var(--rc-space-xs);
+  border-block-start: var(--rc-border-width-s) solid var(--rc-color-surface-border);
+}
+
+.home-ticket-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rc-space-2xs);
+  min-block-size: 2rem;
+  padding: 0 var(--rc-space-s);
+  border: var(--rc-border-width-m) solid var(--rc-color-line);
+  font-size: var(--rc-font-size-s);
+  font-weight: var(--rc-font-weight-bold);
+  color: inherit;
+  text-decoration: none;
+}
+
+.home-ticket-edit:hover {
+  background: var(--rc-color-neutral-fill-quiet);
+}
+
+.home-ticket-edit:focus-visible {
+  outline: 3px solid var(--rc-color-focus);
+  outline-offset: 2px;
+}
+
+.home-ticket-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rc-space-3xs);
+  margin-inline-start: auto;
+}
+
+.save-ticket-wrap {
+  margin-block-start: var(--rc-space-xs);
+}
+
+.save-ticket-wrap[hidden] {
+  display: none;
+}
+
+.ticket-composer-actions {
+  padding-block-start: var(--rc-space-s);
+  border-block-start: var(--rc-border-width-s) solid var(--rc-color-surface-border);
+}
+
+/* ---------- Native confirmation dialog ---------- */
+
+.rc-confirm-dialog {
+  max-inline-size: min(26rem, calc(100vw - 2rem));
+  padding: var(--rc-space-l);
+  border: var(--rc-border-width-m) solid var(--rc-color-line);
+  background: var(--rc-color-surface-default);
+  color: var(--rc-color-text-normal);
+}
+
+.rc-confirm-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.rc-confirm-dialog::backdrop {
+  background: oklch(15% 0.02 140 / 0.55);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.rc-confirm-title {
+  margin: 0 0 var(--rc-space-xs);
+  font-family: 'Archivo Black', var(--rc-font-family-heading);
+  font-size: var(--rc-font-size-l);
+  line-height: 1.15;
+}
+
+.rc-confirm-body {
+  margin: 0 0 var(--rc-space-l);
+  font-size: var(--rc-font-size-s);
+  color: var(--rc-color-text-quiet);
+}
+
+.rc-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--rc-space-s);
+}
+
+.rc-confirm-btn {
+  min-block-size: 2.25rem;
+  padding: var(--rc-space-xs) var(--rc-space-m);
+  border: var(--rc-border-width-m) solid var(--rc-color-line);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--rc-font-size-s);
+  font-weight: var(--rc-font-weight-bold);
+  cursor: pointer;
+}
+
+.rc-confirm-btn:hover {
+  background: var(--rc-color-neutral-fill-quiet);
+}
+
+.rc-confirm-btn:focus-visible {
+  outline: 3px solid var(--rc-color-focus);
+  outline-offset: 2px;
+}
+
+.rc-confirm-danger {
+  background: var(--rc-color-danger);
+  border-color: var(--rc-color-danger);
+  color: var(--rc-color-brand-on-loud);
+}
+
+.rc-confirm-danger:hover {
+  opacity: 0.9;
+  background: var(--rc-color-danger);
+}
+

@@ -34,9 +34,15 @@
     <main class="workspace" hidden>
       <section class="rc-stack rc-gap-l controls-col" aria-labelledby="module-title">
         <div class="rc-stack rc-gap-2xs">
-          <a class="back-link" href="#">← Tous les modules</a>
+          <a id="back-link" class="back-link" href="#">← Tous les modules</a>
           <h1 id="module-title" class="rc-heading-l"></h1>
           <p id="module-description" class="rc-body-s rc-color-text-quiet"></p>
+          <div id="save-ticket-wrap" class="save-ticket-wrap" hidden>
+            <rc-button id="btn-save-ticket" appearance="outlined" size="s">
+              <rc-icon slot="start" name="bookmark"></rc-icon>
+              Enregistrer dans Mes tickets
+            </rc-button>
+          </div>
         </div>
           <rc-details id="module-source-card" class="panel" appearance="outlined" open hidden data-panel="source">
             <span slot="summary" class="rc-cluster rc-gap-xs">
